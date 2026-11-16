@@ -45,6 +45,11 @@ class LocalizationConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class PlanningConfig:
+    replan_interval: float
+
+
+@dataclass(frozen=True, slots=True)
 class ExplorationConfig:
     strategy: ExplorationStrategy
     inspected_threshold: float
@@ -62,6 +67,7 @@ class Config:
     camera: CameraConfig
     map: MapConfig
     localization: LocalizationConfig
+    planning: PlanningConfig
     exploration: ExplorationConfig
     mission: MissionConfig
 

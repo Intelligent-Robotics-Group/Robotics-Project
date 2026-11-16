@@ -18,6 +18,9 @@ free_threshold = 0.35
 [localization]
 backend = "odometry"
 
+[planning]
+replan_interval = 1.0
+
 [exploration]
 strategy = "lidar_frontier"
 inspected_threshold = 0.9
