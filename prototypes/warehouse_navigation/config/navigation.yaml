@@ -1,0 +1,86 @@
+# Parameters for warehouse_navigation (Module 3: localisation, A*, path following).
+#
+# Defaults suit the TurtleBot3 Burger in Gazebo Harmonic on ROS 2 Jazzy.
+# navigation.launch.py overrides use_sim_time, publish_map_to_odom and
+# initial_pose_* from its launch arguments, so change those on the command line.
+
+odom_localisation:
+  ros__parameters:
+    odom_topic: /odom
+    robot_pose_topic: /robot_pose
+    global_frame: map
+    odom_frame: odom
+    base_frame: base_footprint        # TB3 diff-drive plugin publishes odom -> base_footprint
+    # MVP: no localiser corrects drift, so map -> odom is fixed at the robot's
+    # start pose in the map. Set false if slam_toolbox / AMCL publishes it.
+    publish_map_to_odom: true
+    initial_pose_x: 0.0
+    initial_pose_y: 0.0
+    initial_pose_yaw: 0.0
+    publish_odom_tf: false            # Gazebo already publishes odom -> base_footprint on /tf
+    odom_timeout: 0.5                 # s before warning that odometry is stale
+
+navigator:
+  ros__parameters:
+    # ---- frames and interfaces
+    global_frame: map
+    base_frame: base_footprint
+    map_topic: /map
+    map_transient_local: true         # map_server and slam_toolbox latch the map
+    cmd_vel_topic: /cmd_vel
+    use_stamped_cmd_vel: true         # TB3 Jazzy bridge expects TwistStamped
+    plan_topic: /plan
+    status_topic: /navigation/status
+    goal_topic: /goal_pose
+    cancel_topic: /navigation/cancel
+    inflated_map_topic: /navigation/inflated_map
+    publish_inflated_map: true
+    navigate_action: navigate_to_pose
+    compute_path_action: compute_path_to_pose
+
+    # ---- timing
+    control_frequency: 20.0           # Hz
+    feedback_frequency: 5.0           # Hz, action feedback
+    transform_tolerance: 0.5          # s: a robot pose older than this counts as missing
+
+    # ---- occupancy grid interpretation and costmap
+    occupied_threshold: 65            # value >= this is an obstacle
+    free_threshold: 25                # value <= this is free; in between = unknown
+    robot_radius: 0.105               # m, TB3 Burger footprint radius about base_footprint
+    safety_margin: 0.07               # m added to the radius -> 0.175 m inflation
+    cost_radius: 0.45                 # m, soft "keep away" cost fades out by here
+    cost_weight: 3.0                  # extra cost at the inflation edge (x step length)
+    allow_unknown: false              # plan through unexplored cells?
+    unknown_penalty: 2.0              # extra cost per unknown cell if allowed
+
+    # ---- A*
+    allow_diagonal: true              # 8-connected (no corner cutting) vs 4-connected
+    goal_search_radius: 0.5           # m, move a blocked goal to a free cell within this
+    goal_tie_tolerance: 0.10          # m, near-ties go to the cell on the robot's side
+    start_escape_radius: 0.3          # m, plan out of the inflation band if the robot is in it
+
+    # ---- pure pursuit
+    max_linear_speed: 0.18            # m/s (Burger max 0.22)
+    min_linear_speed: 0.03            # m/s
+    max_angular_speed: 1.5            # rad/s (Burger max 2.84)
+    lookahead_distance: 0.30          # m
+    rotate_in_place_angle: 0.75       # rad, turn on the spot above this heading error
+    angular_gain: 2.0                 # rad/s per rad when turning on the spot
+    slowdown_distance: 0.40           # m
+
+    # ---- goal checking and failure handling
+    xy_goal_tolerance: 0.10           # m
+    yaw_goal_tolerance: 0.15          # rad
+    align_final_heading: true         # ignored for "any heading" goals (zero quaternion)
+    min_angular_speed: 0.25           # rad/s while aligning
+    pose_timeout: 2.0                 # s with no pose before failing (stops at once)
+    map_wait_timeout: 10.0            # s to wait for the first map
+    goal_timeout: 0.0                 # s per goal, 0 = no limit
+    progress_timeout: 15.0            # s without progress -> NO_PROGRESS
+    progress_min_distance: 0.10       # m
+    max_path_deviation: 0.35          # m off the path -> replan
+    replan_period: 0.0                # s, routine replanning; 0 = only when blocked/off path
+    max_replans: 30
+    collision_horizon: 0.5           # s, check final commanded arc for body collisions
+    max_linear_accel: 0.5             # m/s^2 when speeding up (braking is immediate)
+    max_angular_accel: 3.0            # rad/s^2

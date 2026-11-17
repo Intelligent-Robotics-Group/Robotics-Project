@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>warehouse_navigation</name>
+  <version>0.1.0</version>
+  <description>
+    Module 3 of the warehouse cargo robot: odometry-based localisation, A* path
+    planning on the occupancy grid, and pure-pursuit path following for the
+    TurtleBot3 Burger. Exposes nav2_msgs NavigateToPose / ComputePathToPose actions.
+  </description>
+  <maintainer email="mohammedamiru33@gmail.com">Mohammed Amir Umar</maintainer>
+  <license>TODO: agree a licence with the group</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <!-- Only needed by sim_demo.launch.py (map_source:=static / slam) and RViz.
+       Listed so rosdep installs them; the core nodes do not import them. -->
+  <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
