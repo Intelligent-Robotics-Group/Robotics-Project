@@ -21,6 +21,7 @@ backend = "odometry"
 [exploration]
 strategy = "lidar_frontier"
 inspected_threshold = 0.9
+min_frontier_length = 0.2
 
 [mission]
 pickup_distance = 0.3

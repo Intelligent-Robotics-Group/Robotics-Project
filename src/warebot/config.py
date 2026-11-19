@@ -48,6 +48,7 @@ class LocalizationConfig:
 class ExplorationConfig:
     strategy: ExplorationStrategy
     inspected_threshold: float
+    min_frontier_length: float
 
 
 @dataclass(frozen=True, slots=True)
