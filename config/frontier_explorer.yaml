@@ -1,0 +1,17 @@
+frontier_explorer:
+  ros__parameters:
+    # Change these to match the output of scripts/collect_ros_setup.sh.
+    map_topic: /map
+    action_name: navigate_to_pose
+    global_frame: map
+    robot_frame: base_link
+
+    # Frontier filtering / repeat-goal suppression.
+    free_threshold: 20
+    minimum_frontier_size: 3
+    minimum_goal_distance: 0.35
+    goal_separation: 0.60
+
+    exploration_period: 2.0
+    result_pause: 1.0
+    record_file: /tmp/frontier_exploration.csv
