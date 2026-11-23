@@ -79,3 +79,4 @@ class MissionState(Enum):
     DELIVER = "deliver"
     DROP = "drop"
     DONE = "done"
+    EXPLORE_EXHAUSTED = "explore_exhausted"
