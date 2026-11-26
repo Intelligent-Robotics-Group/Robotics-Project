@@ -6,13 +6,15 @@ from warebot.grid import CoverageGrid, OccupancyGrid
 from warebot.interfaces import CargoHandler, GoalSelector
 from warebot.types import Detection, MissionState, Pose2D, Waypoint
 
+ORIGIN = Waypoint(0.0, 0.0)
+
 
 class Dispatcher:
     def __init__(
         self,
         goal_selector: GoalSelector,
         cargo_handler: CargoHandler,
-        dropoff_goal: Waypoint = Waypoint(0.0, 0.0),
+        dropoff_goal: Waypoint = ORIGIN,
         pickup_distance: float = 0.3,
         dropoff_radius: float = 0.3,
     ):
