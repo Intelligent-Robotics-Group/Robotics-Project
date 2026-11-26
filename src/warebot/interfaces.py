@@ -29,6 +29,9 @@ class CoverageTracker(Protocol):
 
 
 class GoalSelector(Protocol):
+    @property
+    def exhausted(self) -> bool: ...
+
     def select(
         self, pose: Pose2D, grid: OccupancyGrid, coverage: CoverageGrid
     ) -> Waypoint | None: ...
