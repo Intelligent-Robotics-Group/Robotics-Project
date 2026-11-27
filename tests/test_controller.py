@@ -100,3 +100,21 @@ def test_point_at_interpolates():
 def test_set_path_requires_two_points():
     with pytest.raises(ValueError):
         PurePursuitController().set_path([(0.0, 0.0)])
+
+
+def drive(controller, pose, seconds, dt=0.05):
+    for _ in range(round(seconds / dt)):
+        out = controller.compute(pose)
+        pose = Pose2D(
+            pose.x + out.linear * math.cos(pose.yaw) * dt,
+            pose.y + out.linear * math.sin(pose.yaw) * dt,
+            pose.yaw + out.angular * dt,
+        )
+    return pose
+
+
+@pytest.mark.parametrize("first_leg", [1.0, 1.95, 3.5])
+def test_corner_after_a_long_segment_is_taken(first_leg):
+    c = make([(0.0, 0.0), (first_leg, 0.0), (first_leg, 1.5)])
+    pose = drive(c, Pose2D(0.0, 0.0, 0.0), seconds=60.0)
+    assert math.hypot(pose.x - first_leg, pose.y - 1.5) < 0.1

@@ -62,7 +62,7 @@ class PurePursuitController:
     def _project(self, x: float, y: float) -> tuple[float, float]:
 
         p = self._path
-        window_end = self._cum[self._seg] + 3.0 * self.params.lookahead_distance + 1.0
+        window_end = self._s + 3.0 * self.params.lookahead_distance + 1.0
         best_s, best_d, best_seg = self._cum[self._seg], math.inf, self._seg
         for i in range(self._seg, len(p) - 1):
             if self._cum[i] > window_end:
