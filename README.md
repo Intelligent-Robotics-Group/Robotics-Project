@@ -4,7 +4,7 @@ Group 10, Intelligent Robotics. A TurtleBot3 Burger explores an unmapped warehou
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/) and Webots R2025a.
+Requires [uv](https://docs.astral.sh/uv/) and Webots R2025a. On macOS 27, install the R2025a nightly build since the release cannot launch there.
 
 ```sh
 uv sync
@@ -12,10 +12,27 @@ uv run pytest
 uv run ruff check
 ```
 
+## Run
+
+Open `worlds/mvp.wbt` in Webots and click inside the 3D view. There is no autonomous mode yet, so the robot is controlled via the keyboard.
+
+| Key | |
+| --- | --- |
+| arrows | drive |
+| 1 to 3 | speed, 3 is the maximum robot speed |
+| 4 to 6 | maximum speed with the simulation sped up 1.5x, 2x or 3x |
+| P | pick up the closest box if close enough |
+| D | deliver it, only if on the green square |
+| R | start/stop recording |
+
+Records are saved to `recordings/` and can be played back without Webots using `warebot.recording.load`. Every record frame has the sensor data and the true pose.
+
 ## Notes
 
 - Every module implements its interface from `src/warebot/interfaces.py`. Should something need to be changed in the interface, it should be done in a pull request.
 - The settings are defined in `config/default.toml`.
-- SI units and radians. World coordinate system origin is defined by the robot's initial pose: x-axis to the front, y-axis to the left.
+- SI units and radians. World coordinate system origin is defined by the robot's initial pose: x-axis to the front, y-axis to the left. Since the robot initially starts on the delivery pad, it is the origin.
 - Grids have `[row, col]`, i.e., `[y, x]` indexes.
+- Lidar measurements are in the robot's frame of reference, therefore the angles are per ray and not uniformly spaced. Rays that hit nothing are marked as `inf`.
+- Camera frames are BGR.
 - Everything below `src/warebot` does not depend on Webots.

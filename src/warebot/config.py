@@ -22,6 +22,7 @@ class ExplorationStrategy(StrEnum):
 class RobotConfig:
     wheel_radius: float
     axle_length: float
+    lidar_offset: float
     max_linear_speed: float
     max_angular_speed: float
 
@@ -29,6 +30,7 @@ class RobotConfig:
 @dataclass(frozen=True, slots=True)
 class CameraConfig:
     horizontal_fov: float
+    frame_interval: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +48,7 @@ class LocalizationConfig:
 
 @dataclass(frozen=True, slots=True)
 class PlanningConfig:
+    replan_interval: float
     robot_radius: float
     safety_margin: float
     goal_tolerance: float
@@ -64,6 +67,7 @@ class ExplorationConfig:
 @dataclass(frozen=True, slots=True)
 class MissionConfig:
     pickup_distance: float
+    dropoff_radius: float
 
 
 @dataclass(frozen=True, slots=True)

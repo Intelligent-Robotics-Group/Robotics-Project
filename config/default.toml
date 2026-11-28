@@ -3,11 +3,13 @@ seed = 0
 [robot]
 wheel_radius = 0.033
 axle_length = 0.16
+lidar_offset = -0.03
 max_linear_speed = 0.22
 max_angular_speed = 2.84
 
 [camera]
 horizontal_fov = 1.085
+frame_interval = 0.128
 
 [map]
 size = 20.0
@@ -19,6 +21,7 @@ free_threshold = 0.35
 backend = "odometry"
 
 [planning]
+replan_interval = 1.0
 robot_radius = 0.105
 safety_margin = 0.07
 goal_tolerance = 0.1
@@ -32,4 +35,5 @@ goal_separation = 0.6
 goal_attempts = 2
 
 [mission]
-pickup_distance = 0.3
+pickup_distance = 0.4
+dropoff_radius = 0.3
