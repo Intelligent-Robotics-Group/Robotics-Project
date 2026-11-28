@@ -40,7 +40,7 @@ DEF DROPOFF Pose {
   children [
     Shape {
       appearance PBRAppearance {
-        baseColor 0.1 0.6 0.25
+        baseColor 0.15 0.15 0.15
         roughness 1
         metalness 0
       }
@@ -58,7 +58,7 @@ Solid {
   children [
     DEF PARTITION_SHAPE Shape {
       appearance DEF OBSTACLE_APPEARANCE PBRAppearance {
-        baseColor 0.35 0.42 0.5
+        baseColor 0.42 0.42 0.42
         roughness 1
         metalness 0
       }
