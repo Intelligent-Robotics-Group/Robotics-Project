@@ -40,8 +40,8 @@ class Devices:
 
     def observe(self) -> Observation:
         wheels = WheelEncoders(self._left_encoder.getValue(), self._right_encoder.getValue())
-        image = self._image() if self._steps % self._camera_period == 0 else None
         self._steps += 1
+        image = self._image() if self._steps % self._camera_period == 0 else None
         return Observation(self._robot.getTime(), wheels, self._scan(), image)
 
     def drive(self, command: Twist) -> None:
