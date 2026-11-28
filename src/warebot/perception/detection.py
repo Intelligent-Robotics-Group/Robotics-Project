@@ -31,6 +31,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from warebot.config import CameraConfig
 from warebot.types import Detection, LaserScan
 
 #: One colour is described by one or more (lower, upper) HSV ranges.
@@ -53,10 +54,12 @@ DEFAULT_HSV_RANGES: dict[str, tuple[HsvRange, ...]] = {
 class DetectionConfig:
     """Tunable settings for :class:`ColorCargoDetector`."""
 
-    #: Horizontal field of view of the camera, in radians (TurtleBot3 ~69 deg).
-    horizontal_fov: float = 1.204
+    #: Horizontal field of view of the camera, in radians.
+    #: Matches [camera] horizontal_fov in config/default.toml.
+    horizontal_fov: float = 1.085
     #: Real height of a cargo box, in metres. Used when the scan cannot see it.
-    box_height: float = 0.35
+    #: The cargo in worlds/mvp.wbt is a 0.2 m cube.
+    box_height: float = 0.2
     #: Minimum blob area as a fraction of the image, to ignore noise.
     min_area_ratio: float = 0.004
     #: A LiDAR beam closer than this to the box bearing is treated as the box.
@@ -81,6 +84,17 @@ class ColorCargoDetector:
     def __init__(self, config: DetectionConfig | None = None) -> None:
         self.config = config or DetectionConfig()
         self._kernel = np.ones((5, 5), np.uint8)
+
+    @classmethod
+    def from_camera(cls, camera: CameraConfig, **overrides: float) -> ColorCargoDetector:
+        """Build a detector whose field of view mirrors the robot's camera.
+
+        ``camera`` is the ``[camera]`` section of the project config, so the
+        bearing calculation stays correct when the camera settings change.
+        """
+        values: dict[str, float] = {"horizontal_fov": camera.horizontal_fov}
+        values.update(overrides)
+        return cls(DetectionConfig(**values))
 
     # ------------------------------------------------------------------ api --
     def detect(self, image: NDArray[np.uint8], scan: LaserScan) -> list[Detection]:

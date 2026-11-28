@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from warebot.config import load_config
 from warebot.perception.detection import ColorCargoDetector, DetectionConfig
 from warebot.types import LaserScan
 
@@ -62,8 +63,10 @@ def test_single_red_box_on_the_left() -> None:
     image = paint(blank_image(), "red", 120, 180, 80, 120)
     detections = ColorCargoDetector().detect(image, scan_all(2.4))
 
+    # The box spans columns 120 to 200, so its centre is 160.
+    expected = math.atan2(WIDTH / 2 - 160, focal(DetectionConfig()))
     assert [d.color for d in detections] == ["red"]
-    assert detections[0].bearing == pytest.approx(0.33, abs=0.03)
+    assert detections[0].bearing == pytest.approx(expected, abs=0.01)
     assert detections[0].distance == pytest.approx(2.4, abs=0.01)
 
 
@@ -102,3 +105,27 @@ def test_distance_falls_back_to_box_height_when_scan_is_blind() -> None:
 def test_greyscale_image_is_rejected() -> None:
     grey = np.full((HEIGHT, WIDTH), 127, np.uint8)
     assert ColorCargoDetector().detect(grey, scan_all(2.0)) == []
+
+
+def test_defaults_match_the_project_configuration() -> None:
+    config = load_config()
+    defaults = DetectionConfig()
+
+    assert defaults.horizontal_fov == config.camera.horizontal_fov
+    # The cargo in worlds/mvp.wbt is a 0.2 m cube.
+    assert defaults.box_height == 0.2
+
+
+def test_from_camera_copies_the_field_of_view() -> None:
+    config = load_config()
+    detector = ColorCargoDetector.from_camera(config.camera)
+
+    assert detector.config.horizontal_fov == config.camera.horizontal_fov
+    assert detector.config.box_height == DetectionConfig().box_height
+
+
+def test_from_camera_accepts_overrides() -> None:
+    config = load_config()
+    detector = ColorCargoDetector.from_camera(config.camera, box_height=0.3)
+
+    assert detector.config.box_height == 0.3
