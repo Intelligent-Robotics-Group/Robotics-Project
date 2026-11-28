@@ -18,6 +18,11 @@ free_threshold = 0.35
 [localization]
 backend = "odometry"
 
+[planning]
+robot_radius = 0.105
+safety_margin = 0.07
+goal_tolerance = 0.1
+
 [exploration]
 strategy = "lidar_frontier"
 inspected_threshold = 0.9

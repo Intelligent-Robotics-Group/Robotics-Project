@@ -45,6 +45,13 @@ class LocalizationConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class PlanningConfig:
+    robot_radius: float
+    safety_margin: float
+    goal_tolerance: float
+
+
+@dataclass(frozen=True, slots=True)
 class ExplorationConfig:
     strategy: ExplorationStrategy
     inspected_threshold: float
@@ -63,6 +70,7 @@ class Config:
     camera: CameraConfig
     map: MapConfig
     localization: LocalizationConfig
+    planning: PlanningConfig
     exploration: ExplorationConfig
     mission: MissionConfig
 
