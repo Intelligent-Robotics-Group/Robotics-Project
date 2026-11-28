@@ -44,10 +44,9 @@ def load(path: Path) -> list[Frame]:
     with np.load(path) as data:
         range_min, range_max = data["range_limits"]
         offsets = data["image_offsets"]
+        encoded = data["image_bytes"]
         images = {
-            int(frame): cv2.imdecode(
-                data["image_bytes"][offsets[i] : offsets[i + 1]], cv2.IMREAD_COLOR
-            )
+            int(frame): cv2.imdecode(encoded[offsets[i] : offsets[i + 1]], cv2.IMREAD_COLOR)
             for i, frame in enumerate(data["image_frames"])
         }
         return [
