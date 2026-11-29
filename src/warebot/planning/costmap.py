@@ -5,6 +5,8 @@ import numpy as np
 from warebot.planning.occupancy_grid import OccupancyGridMap
 
 _EPS = 1e-9
+_CELL_HALF_DIAGONAL = math.sqrt(0.5)
+_SAMPLING_SLACK = 0.1
 
 
 def _shifted(mask: np.ndarray, d_row: int, d_col: int) -> np.ndarray:
@@ -69,7 +71,8 @@ class Costmap:
         self.inflated = self.distance <= self.inflation_radius + _EPS
         blocked = self.inflated.copy()
         if not allow_unknown:
-            blocked |= grid.unknown
+            reach = robot_radius + grid.resolution * (_CELL_HALF_DIAGONAL + _SAMPLING_SLACK)
+            blocked |= obstacle_distance(grid.unknown, grid.resolution, reach) <= reach + _EPS
         self.blocked = blocked
 
         penalty = np.zeros(grid.values.shape)

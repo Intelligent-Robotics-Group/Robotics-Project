@@ -8,7 +8,7 @@ from pacer import Pacer
 from scene import Scene
 from teleop import HELP, Teleop
 from warebot.config import load_config
-from warebot.recording import Frame, save
+from warebot.recording import Recorder
 
 RECORDINGS = Path(__file__).resolve().parents[2] / "recordings"
 
@@ -21,7 +21,7 @@ def run() -> None:
     scene = Scene(robot, config.mission)
     teleop = Teleop(robot.getKeyboard(), timestep, config.robot.axle_length)
     pacer = Pacer(robot)
-    frames: list[Frame] | None = None
+    recorder: Recorder | None = None
     print(HELP)
 
     while robot.step(timestep) != -1:
@@ -40,14 +40,21 @@ def run() -> None:
             print("dropped off" if scene.drop_off() else "not at the drop-off point")
 
         if keys.toggle_recording:
-            if frames is None:
-                frames = []
+            if recorder is None:
+                recorder = Recorder()
                 print("recording")
             else:
-                path = RECORDINGS / f"{datetime.now():%Y%m%d-%H%M%S}.npz"
-                save(path, frames)
-                print(f"saved {len(frames)} frames to {path}")
-                frames = None
-        if frames is not None:
-            frames.append(Frame(observation, scene.robot_pose()))
+                _finish(recorder)
+                recorder = None
+        if recorder is not None:
+            recorder.add(observation, scene.robot_pose())
         pacer.wait()
+
+    if recorder is not None and len(recorder):
+        _finish(recorder, compress=False)
+
+
+def _finish(recorder: Recorder, compress: bool = True) -> None:
+    path = RECORDINGS / f"{datetime.now():%Y%m%d-%H%M%S}.npz"
+    recorder.save(path, compress)
+    print(f"saved {len(recorder)} frames to {path}")
