@@ -17,6 +17,7 @@ START = Pose2D(0.0, -1.0, 0.0)
 GOAL = Waypoint(4.0, -1.0)
 OCCUPIED = 2.0
 FREE = -2.0
+UNKNOWN = 0.0
 SCAN = LaserScan(
     ranges=np.full(360, np.inf, dtype=np.float32),
     angles=np.linspace(-np.pi, np.pi, 360, endpoint=False, dtype=np.float32),
@@ -36,9 +37,9 @@ def room(gap: bool = True) -> OccupancyGrid:
     return grid
 
 
-def clearance(grid: OccupancyGrid, point: Point | Pose2D) -> float:
-    obstacles = grid.spec.cells_to_world(np.argwhere(grid.occupied))
-    return float(np.min(np.hypot(obstacles[:, 0] - point.x, obstacles[:, 1] - point.y)))
+def clearance(grid: OccupancyGrid, point: Point | Pose2D, unknown: bool = False) -> float:
+    cells = grid.spec.cells_to_world(np.argwhere(grid.unknown if unknown else grid.occupied))
+    return float(np.min(np.hypot(cells[:, 0] - point.x, cells[:, 1] - point.y)))
 
 
 def drive(grid: OccupancyGrid, pose: Pose2D, goal: Waypoint, seconds: float, step: float = 0.032):
@@ -78,6 +79,20 @@ def test_path_runs_from_start_to_goal_through_the_gap(planner):
     assert (path[-1].x, path[-1].y) == pytest.approx((GOAL.x, GOAL.y))
     assert max(point.y for point in path) > 0.8
     assert all(clearance(grid, point) > CONFIG.planning.robot_radius for point in path)
+
+
+def test_path_goes_around_an_unexplored_block(planner):
+    grid = room()
+    grid.log_odds[20:60, 30:50] = UNKNOWN
+    goal = Waypoint(1.8, -1.0)
+
+    path = planner.plan(START, goal, grid)
+
+    assert (path[-1].x, path[-1].y) == pytest.approx((goal.x, goal.y))
+    assert min(point.y for point in path) < START.y
+    assert all(
+        clearance(grid, point, unknown=True) > CONFIG.planning.robot_radius for point in path
+    )
 
 
 def test_closed_wall_gives_no_path(planner):
