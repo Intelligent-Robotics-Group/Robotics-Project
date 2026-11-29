@@ -62,6 +62,7 @@ class ExplorationConfig:
     min_goal_distance: float
     goal_separation: float
     goal_attempts: int
+    idle_steps: int
 
 
 @dataclass(frozen=True, slots=True)
