@@ -95,6 +95,17 @@ def test_path_goes_around_an_unexplored_block(planner):
     )
 
 
+@pytest.mark.parametrize("under_robot", [UNKNOWN, OCCUPIED])
+def test_cells_under_the_robot_do_not_stop_planning(planner, under_robot):
+    grid = room()
+    row, col = SPEC.world_to_cell(START.x, START.y)
+    grid.log_odds[row - 1 : row + 2, col - 1 : col + 2] = under_robot
+
+    path = planner.plan(START, GOAL, grid)
+
+    assert (path[-1].x, path[-1].y) == pytest.approx((GOAL.x, GOAL.y))
+
+
 def test_closed_wall_gives_no_path(planner):
     assert planner.plan(START, GOAL, room(gap=False)) is None
 
