@@ -36,6 +36,10 @@ class Waypoint:
     y: float
     heading: float | None = None
 
+    def matches_position(self, other: "Waypoint") -> bool:
+        """Check that a navigation callback refers to the same XY goal."""
+        return math.hypot(self.x - other.x, self.y - other.y) <= 1e-6
+
 
 @dataclass(frozen=True, slots=True)
 class Twist:
@@ -80,3 +84,4 @@ class MissionState(Enum):
     DROP = "drop"
     DONE = "done"
     EXPLORE_EXHAUSTED = "explore_exhausted"
+    FAILED = "failed"

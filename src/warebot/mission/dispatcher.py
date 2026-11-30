@@ -25,10 +25,32 @@ class Dispatcher:
         self._dropoff_radius = dropoff_radius
         self._state = MissionState.EXPLORE
         self._cargo_goal: Waypoint | None = None
+        self._exploration_goal: Waypoint | None = None
 
     @property
     def state(self) -> MissionState:
         return self._state
+
+    def unreachable(self, goal: Waypoint) -> None:
+        """Handle navigation failure for the current waypoint."""
+        expected = {
+            MissionState.EXPLORE: self._exploration_goal,
+            MissionState.APPROACH: self._cargo_goal,
+            MissionState.DELIVER: self._dropoff_goal,
+        }.get(self._state)
+        if expected is None or not expected.matches_position(goal):
+            return
+
+        if self._state is MissionState.EXPLORE:
+            self._exploration_goal = None
+            callback = getattr(self._goal_selector, "unreachable", None)
+            if callback is not None:
+                callback(expected)
+        elif self._state is MissionState.APPROACH:
+            self._cargo_goal = None
+            self._state = MissionState.EXPLORE
+        elif self._state is MissionState.DELIVER:
+            self._state = MissionState.FAILED
 
     def step(
         self,
@@ -40,16 +62,19 @@ class Dispatcher:
         if self._state in (
             MissionState.DONE,
             MissionState.EXPLORE_EXHAUSTED,
+            MissionState.FAILED,
         ):
             return None
 
         if self._state is MissionState.EXPLORE:
             if not detections:
                 goal = self._goal_selector.select(pose, grid, coverage)
+                self._exploration_goal = goal
                 if goal is None and self._goal_selector.exhausted:
                     self._state = MissionState.EXPLORE_EXHAUSTED
                 return goal
 
+            self._exploration_goal = None
             detection = min(detections, key=lambda item: item.distance)
             target = pose.project(detection.bearing, detection.distance)
             self._cargo_goal = Waypoint(
