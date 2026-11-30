@@ -39,6 +39,10 @@ class MapConfig:
     resolution: float
     occupied_threshold: float
     free_threshold: float
+    hit_probability: float
+    miss_probability: float
+    min_probability: float
+    max_probability: float
 
 
 @dataclass(frozen=True, slots=True)
