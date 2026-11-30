@@ -27,6 +27,20 @@ Open `worlds/mvp.wbt` in Webots and click inside the 3D view. There is no autono
 
 Records are saved to `recordings/` and can be played back without Webots using `warebot.recording.load`. Every record frame has the sensor data and the true pose.
 
+## Detection calibration
+
+Open `worlds/calibration.wbt` in Webots. The simulation moves the box to all of the distances and bearings and runs the detector on each. It saves each trial to `results/detection.csv`. Distances and bearings are relative to the robot.
+
+| Column | |
+| --- | --- |
+| `nominal_distance_m`, `nominal_bearing_rad` | grid point |
+| `trial` | trial number at that grid point |
+| `box_distance_m`, `box_bearing_rad`, `box_yaw_rad` | where the box really was |
+| `detected` | 1 if the box was detected, 0 if not |
+| `detected_distance_m`, `detected_bearing_rad` | detector output, empty if not detected |
+
+Run `uv run python experiments/plot_detection.py` to create an image of the detection results and save to `results/detection.png`.
+
 ## Notes
 
 - Every module implements its interface from `src/warebot/interfaces.py`. Should something need to be changed in the interface, it should be done in a pull request.

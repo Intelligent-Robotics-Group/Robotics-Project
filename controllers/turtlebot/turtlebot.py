@@ -13,6 +13,9 @@ if Path(sys.prefix).resolve() != VENV.resolve():
     os.environ["WAREBOT_VENV"] = str(VENV)
     os.execv(python, [str(python), "-u", *sys.argv])
 
-from session import run
+if "calibrate" in sys.argv[1:]:
+    from calibration import run
+else:
+    from session import run
 
 run()
