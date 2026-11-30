@@ -1,0 +1,102 @@
+"""Run an owned Webots instance and external Python controller without global settings."""
+
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_webots(
+    home,
+    world,
+    controller,
+    arguments,
+    output,
+    *,
+    port=1259,
+    show=False,
+    realtime=False,
+    timeout=240,
+):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as error:
+            raise RuntimeError(f"port {port} is occupied; choose another --port") from error
+    home = Path(home).resolve()
+    env = os.environ.copy()
+    if sys.platform == "win32":
+        binary = home / "msys64/mingw64/bin"
+        simulator, launcher = binary / "webots-bin.exe", binary / "webots-controller.exe"
+        env["PATH"] = os.pathsep.join([str(binary), str(binary / "cpp"), env.get("PATH", "")])
+        profile = output / "profile"
+        (profile / "Temp").mkdir(parents=True, exist_ok=True)
+        env["LOCALAPPDATA"] = str(profile)
+    elif sys.platform == "darwin":
+        simulator = home / "Contents/MacOS/webots"
+        launcher = home / "Contents/MacOS/webots-controller"
+        home = home / "Contents"
+    else:
+        simulator, launcher = home / "webots", home / "webots-controller"
+    if not simulator.is_file() or not launcher.is_file():
+        raise FileNotFoundError("Webots executable not found; specify --webots-home")
+    env["WEBOTS_HOME"] = str(home)
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(ROOT / "src"), str(home / "lib/controller/python"), env.get("PYTHONPATH", "")]
+    )
+    env["PYTHONIOENCODING"] = "utf-8"
+    # Controllers use this explicit interpreter instead of a machine-specific runtime.ini.
+    controller_command = [
+        str(launcher),
+        f"--port={port}",
+        sys.executable,
+        str(controller),
+        *map(str, arguments),
+    ]
+    command = [
+        str(simulator),
+        "--batch",
+        "--stdout",
+        "--stderr",
+        f"--port={port}",
+        "--mode=realtime" if realtime else "--mode=fast",
+    ]
+    if not show:
+        command.append("--minimize")
+    command.append(str(world))
+    flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    with (output / "webots.log").open("w", encoding="utf-8") as log:
+        simulation = subprocess.Popen(
+            command, env=env, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, creationflags=flags
+        )
+        control = None
+        try:
+            time.sleep(2)
+            if simulation.poll() is not None:
+                raise RuntimeError(f"Webots exited {simulation.returncode}; inspect webots.log")
+            control = subprocess.Popen(
+                controller_command,
+                env=env,
+                cwd=ROOT,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                creationflags=flags,
+            )
+            return control.wait(timeout=timeout)
+        finally:
+            for process in (control, simulation):
+                if process is not None and process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+
+
+def default_home():
+    home = Path(os.environ.get("WEBOTS_HOME", "C:/Program Files/Webots"))
+    return home if (home / "lib/controller").is_dir() else Path("C:/Program Files/Webots")

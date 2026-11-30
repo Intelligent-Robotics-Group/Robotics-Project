@@ -1,0 +1,69 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "webots://projects/objects/floors/protos/RectangleArena.proto"
+EXTERNPROTO "webots://projects/robots/robotis/turtlebot/protos/TurtleBot3Burger.proto"
+EXTERNPROTO "webots://projects/devices/robotis/protos/RobotisLds01.proto"
+
+WorldInfo { basicTimeStep 32 randomSeed 0 }
+Viewpoint {
+  orientation -0.5773502691896258 0.5773502691896258 0.5773502691896258 2.0943951023931957
+  position 0 0 6
+}
+Background { skyColor [ 0.75 0.78 0.82 ] }
+DirectionalLight { direction -0.4 -0.3 -1 intensity 2 }
+RectangleArena {
+  floorSize 6 4
+  floorAppearance PBRAppearance { baseColor 0.82 0.82 0.8 roughness 1 metalness 0 }
+  wallHeight 0.5
+}
+# Same green delivery material as the MVP, intentionally not cargo.
+Pose { translation 0 0 0.001 children [
+  Shape { appearance PBRAppearance { baseColor 0.1 0.6 0.25 roughness 1 metalness 0 }
+    geometry Box { size 0.6 0.6 0.002 } }
+] }
+# Same desaturated blue shelf material as the MVP.
+Solid { translation 2.5 0 0.25 children [
+  DEF SHELF_SHAPE Shape {
+    appearance PBRAppearance { baseColor 0.35 0.42 0.5 roughness 1 metalness 0 }
+    geometry Box { size 0.1 2.4 0.5 }
+  }
+] boundingObject USE SHELF_SHAPE }
+DEF BOX_RED Solid { translation 1.4 0.45 0.1 children [
+  DEF RED_SHAPE Shape {
+    appearance PBRAppearance { baseColor 0.9 0.05 0.05 roughness 1 metalness 0 }
+    geometry Box { size 0.2 0.2 0.2 }
+  }
+] name "red cargo" boundingObject USE RED_SHAPE }
+DEF BOX_GREEN Solid { translation 1.4 0.15 0.1 children [
+  DEF GREEN_SHAPE Shape {
+    appearance PBRAppearance { baseColor 0.05 0.9 0.05 roughness 1 metalness 0 }
+    geometry Box { size 0.2 0.2 0.2 }
+  }
+] name "green cargo" boundingObject USE GREEN_SHAPE }
+DEF BOX_BLUE Solid { translation 1.4 -0.15 0.1 children [
+  DEF BLUE_SHAPE Shape {
+    appearance PBRAppearance { baseColor 0.05 0.05 0.9 roughness 1 metalness 0 }
+    geometry Box { size 0.2 0.2 0.2 }
+  }
+] name "blue cargo" boundingObject USE BLUE_SHAPE }
+DEF BOX_YELLOW Solid { translation 1.4 -0.45 0.1 children [
+  DEF YELLOW_SHAPE Shape {
+    appearance PBRAppearance { baseColor 0.9 0.9 0.05 roughness 1 metalness 0 }
+    geometry Box { size 0.2 0.2 0.2 }
+  }
+] name "yellow cargo" boundingObject USE YELLOW_SHAPE }
+TurtleBot3Burger {
+  translation 0 0 0
+  controller "<extern>"
+  supervisor TRUE
+  extensionSlot [
+    RobotisLds01 { }
+    DEF DEMO_CAMERA Camera {
+      translation 0.08 0 -0.033
+      name "camera"
+      fieldOfView 1.085
+      width 320
+      height 240
+    }
+  ]
+}
