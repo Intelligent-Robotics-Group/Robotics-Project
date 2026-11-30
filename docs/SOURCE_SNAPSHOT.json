@@ -1,0 +1,301 @@
+{
+  "repository": "https://github.com/Intelligent-Robotics-Group/Robotics-Project",
+  "verification_date": "2026-11-29",
+  "source_type": "user-supplied GitHub source ZIP",
+  "archive_filename": "Robotics-Project-main.zip",
+  "archive_sha256": "bff80f68d82c255b57f32f15917a233f96929eb579b8ce5c7da2741a03fee2c7",
+  "archive_comment_commit": "f350a289ac967ff45b766cd211e858361b7203b2",
+  "working_tree_base_commit": "f350a289ac967ff45b766cd211e858361b7203b2",
+  "tracked_file_count": 57,
+  "all_source_files_match_cached_commit": true,
+  "complete_tracked_file_set_matches": true,
+  "live_remote_head_queried": false,
+  "meaning": "The supplied snapshot matches the development base byte-for-byte. Current remote HEAD and other branches were not queried.",
+  "files": [
+    {
+      "path": ".gitignore",
+      "size_bytes": 154,
+      "sha256": "d0e505129210cb1181fd81ae1c90de6a53f459d1bc9067b0faeb442ea5f75e72"
+    },
+    {
+      "path": ".python-version",
+      "size_bytes": 5,
+      "sha256": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 1758,
+      "sha256": "f46a7e281343fed8a855743eafcb267b80e933ef61ebe76cf4e98f5388f0f8ec"
+    },
+    {
+      "path": "config/default.toml",
+      "size_bytes": 617,
+      "sha256": "75d055a2b20053deed689ec832345a63a2bc2effb7715cdf54d5a37d207311f5"
+    },
+    {
+      "path": "controllers/turtlebot/devices.py",
+      "size_bytes": 3174,
+      "sha256": "0b249938186b7c8fc3ee001cb87c19a64e3154f654b1af9dcf8005099fe203e3"
+    },
+    {
+      "path": "controllers/turtlebot/pacer.py",
+      "size_bytes": 845,
+      "sha256": "8391abd995e7005737ad4e856a605c45fa7c746fe7a32593b3a288dc075fcdee"
+    },
+    {
+      "path": "controllers/turtlebot/runtime.ini",
+      "size_bytes": 36,
+      "sha256": "647e3e93aded7ccbb424fa32dd9bba596a5de3ac00ce4b4e69db6d0ea77052a6"
+    },
+    {
+      "path": "controllers/turtlebot/scene.py",
+      "size_bytes": 3010,
+      "sha256": "fa8135c5cc3cdf5f360189c2037edfe0a31ac630bd46604a6ebc501fbc2a5a51"
+    },
+    {
+      "path": "controllers/turtlebot/session.py",
+      "size_bytes": 1745,
+      "sha256": "bd29f39d0520351c93f0b3bf5660fefc9bd7bfd66afddc434d835e4e22ab703d"
+    },
+    {
+      "path": "controllers/turtlebot/teleop.py",
+      "size_bytes": 2828,
+      "sha256": "54ba125c8918819beb3e5bc0de042059fdaa9582f9c2c8498cba257d5c9c3b84"
+    },
+    {
+      "path": "controllers/turtlebot/turtlebot.py",
+      "size_bytes": 547,
+      "sha256": "f03fe3a29c15b1bfe4c94a6f6cb169a8900816c4e322a8355d580f9cc446bf1e"
+    },
+    {
+      "path": "dispatcher-contract-review.md",
+      "size_bytes": 2800,
+      "sha256": "723f1471c0e7e37ea6c3bc70f44caf83321a964e915d9ba2f37f64c421c588ba"
+    },
+    {
+      "path": "pyproject.toml",
+      "size_bytes": 765,
+      "sha256": "1e5ec8b6148c64bdc2ab3fb9e13cc959234b266ef0903ce810efc4bdfc5571e9"
+    },
+    {
+      "path": "src/warebot/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/config.py",
+      "size_bytes": 2497,
+      "sha256": "b19466bbcaac22f5414af8fc341e74990eff02c47e7bdf53de11454ef10e6a29"
+    },
+    {
+      "path": "src/warebot/exploration/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/exploration/frontier.py",
+      "size_bytes": 1839,
+      "sha256": "dff2e1b0c11525d1789f44c60bc742f72c898b89f2d251bdd2c7d938e993de7f"
+    },
+    {
+      "path": "src/warebot/exploration/lidar_frontier.py",
+      "size_bytes": 2656,
+      "sha256": "8097bf33adce6f42c3f5f962967feca1e5eb8906bbcc837ad08372e0e9c4bc9c"
+    },
+    {
+      "path": "src/warebot/geometry.py",
+      "size_bytes": 108,
+      "sha256": "487b517695d454583fd82e0227e89eef075887e643f82dcf28e531048d3f2f34"
+    },
+    {
+      "path": "src/warebot/grid.py",
+      "size_bytes": 3055,
+      "sha256": "9b0e5dac2961a80ce4352e07863f5febe0877e1fde7d9d1faf6020682306aa96"
+    },
+    {
+      "path": "src/warebot/interfaces.py",
+      "size_bytes": 1639,
+      "sha256": "26251dd668562d0c901c0f5168945df09122662ee2c3712d5a7313f335154271"
+    },
+    {
+      "path": "src/warebot/localization/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/mapping/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/mission/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/mission/dispatcher.py",
+      "size_bytes": 3051,
+      "sha256": "03afa1a724341226679ec3c441ae6db8637ad1b4cb6498d1ae7c31887cff10cc"
+    },
+    {
+      "path": "src/warebot/mission/task_planner.py",
+      "size_bytes": 6362,
+      "sha256": "4e68c99abd5eb0334ca91d78bad0058bf56d9e5a01d38057c4ea4745fd39eeb2"
+    },
+    {
+      "path": "src/warebot/perception/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/perception/detection.py",
+      "size_bytes": 6979,
+      "sha256": "4c15f20ae3192a17d2eeb5160fe578f6d3a836f79a819917c380a713de82f4ea"
+    },
+    {
+      "path": "src/warebot/pipeline.py",
+      "size_bytes": 3049,
+      "sha256": "6cd337985b0dbf9071ebfde235a92dddd548501c474e44b081040292f5698b55"
+    },
+    {
+      "path": "src/warebot/planning/__init__.py",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/warebot/planning/astar.py",
+      "size_bytes": 13168,
+      "sha256": "debe99a4b76f18376c08b6af1bd6348736e27cdcdb99c98bbb0ab2fcd1f8e62a"
+    },
+    {
+      "path": "src/warebot/planning/controller.py",
+      "size_bytes": 4362,
+      "sha256": "b8e68db3953e0429f719a4b777861bdb224075350dc67762e09ea4da9adbb73b"
+    },
+    {
+      "path": "src/warebot/planning/costmap.py",
+      "size_bytes": 7294,
+      "sha256": "b58d0efab7b44dbaab9fa96d643224a1c0617dd7591d96bbce14ba05d93b4096"
+    },
+    {
+      "path": "src/warebot/planning/navigation.py",
+      "size_bytes": 2215,
+      "sha256": "4f66ffd6a604aea4edba0386ac9bbe3311b279c22a7b0d40d6bf79822ac8987d"
+    },
+    {
+      "path": "src/warebot/planning/occupancy_grid.py",
+      "size_bytes": 2907,
+      "sha256": "6b0170caf030c7be8d3683fb95eeef3406b1098ca7fb799146e3d70623673285"
+    },
+    {
+      "path": "src/warebot/planning/transforms.py",
+      "size_bytes": 661,
+      "sha256": "f25f46b40f1c689b491f1f9ee0c833802703f79f9994458afbc36ef6ddc87224"
+    },
+    {
+      "path": "src/warebot/recording.py",
+      "size_bytes": 2662,
+      "sha256": "f1a8828e0fa795bc40e4a8e73742ff7e4986823a82c50576f6ca8bf683df20bf"
+    },
+    {
+      "path": "src/warebot/types.py",
+      "size_bytes": 1566,
+      "sha256": "2e708a27384fc1bb845a690a299ecf06e7a8502b4f2febc201eef23f208ccfbb"
+    },
+    {
+      "path": "tests/nav_test_utils.py",
+      "size_bytes": 1928,
+      "sha256": "a865b418228ee503d4a23e5a58b3c36a3eb03e3c2a85115b5c4566eccce5c55a"
+    },
+    {
+      "path": "tests/test_astar.py",
+      "size_bytes": 9786,
+      "sha256": "04df6478cebef3da66caddde9f86e3e865aae29f388ac9cd4e925cc9712c3f7d"
+    },
+    {
+      "path": "tests/test_config.py",
+      "size_bytes": 1215,
+      "sha256": "a594c053246e3f76638698bcb36d22d0453e4675d965df9fae0afc46ea702282"
+    },
+    {
+      "path": "tests/test_controller.py",
+      "size_bytes": 4251,
+      "sha256": "7369363c0390f00a3168dd431a81bb74bc081014e5d4bb3b3cc9fed6097b7a57"
+    },
+    {
+      "path": "tests/test_costmap.py",
+      "size_bytes": 3472,
+      "sha256": "024059f76dd2eaad31dbf570877c07d507497f9f8b17b3da7adb6db58c61b83b"
+    },
+    {
+      "path": "tests/test_detection.py",
+      "size_bytes": 4379,
+      "sha256": "c21bae6297bc9718de609b73e29e6f840a1b36a492aa8535266c7044d8421d00"
+    },
+    {
+      "path": "tests/test_frontier.py",
+      "size_bytes": 3981,
+      "sha256": "cdbb03d30b6d59afbfa299d135a52961b739cd86e5baf70a0e9b57659b53b626"
+    },
+    {
+      "path": "tests/test_geometry.py",
+      "size_bytes": 656,
+      "sha256": "fa9e5f967c684c3567629ee8a5eb8de7ef019f4ba8ad757fe9dfcfd3081be83a"
+    },
+    {
+      "path": "tests/test_grid.py",
+      "size_bytes": 2530,
+      "sha256": "949cb0c96db3cfd1c2c096635e8c222e4cab0028d8e385f4f354ee6834cea861"
+    },
+    {
+      "path": "tests/test_lidar_frontier.py",
+      "size_bytes": 3603,
+      "sha256": "6852d66dac74dd4666b392a344cca173783f50a2725a2cf64566253a63f46f26"
+    },
+    {
+      "path": "tests/test_mission_dispatcher.py",
+      "size_bytes": 5215,
+      "sha256": "be75e2ea328d44ce7a6b587155de31071783bbd14da269f388bac8dd40c945a8"
+    },
+    {
+      "path": "tests/test_navigation.py",
+      "size_bytes": 4556,
+      "sha256": "db79307c04c6ca30304dc06dcef86ca08359e827704a5ae69691a12603e9a0e2"
+    },
+    {
+      "path": "tests/test_occupancy_grid.py",
+      "size_bytes": 2906,
+      "sha256": "84fdfcc0f4c01b2a3b6cf35ef0d1615dddca818975b3f33e22f75ac6add4fe4f"
+    },
+    {
+      "path": "tests/test_pipeline.py",
+      "size_bytes": 5193,
+      "sha256": "d1f54a6c0a05a443b4cfa1d3eb5fac880eed485ec4b3efb27748f59b80fcc56e"
+    },
+    {
+      "path": "tests/test_recording.py",
+      "size_bytes": 2282,
+      "sha256": "67d50dcd841acdabc2e4356742d9af79aa9346428fc8abc5a89a2919e7b04314"
+    },
+    {
+      "path": "tests/test_task_planner.py",
+      "size_bytes": 4695,
+      "sha256": "7a1119cdbfe465af5c09e808e1e3ffd38a9cbba368efd3637c7ac3d0b71d2a97"
+    },
+    {
+      "path": "tests/test_transforms.py",
+      "size_bytes": 1104,
+      "sha256": "5d9986c62ca2515a1185b268b1efc974e2a71f0af7a9ae595c04184697ae2966"
+    },
+    {
+      "path": "uv.lock",
+      "size_bytes": 212485,
+      "sha256": "64e91e150c77aeebbec3fdf0b9d9c79fd6fbd45c7278997b9a43a540960a185b"
+    },
+    {
+      "path": "worlds/mvp.wbt",
+      "size_bytes": 2649,
+      "sha256": "de8ff34a030ffb6fc3b24cf9b6344a53068260d5da74719286e4cd6741405a07"
+    }
+  ]
+}
