@@ -16,6 +16,8 @@ uv run ruff check
 
 Open `worlds/mvp.wbt` in Webots and click inside the 3D view. There is no autonomous mode yet, so the robot is controlled via the keyboard.
 
+`worlds/warehouse.wbt` is a larger warehouse, 10 x 8 m, with five boxes.
+
 | Key | |
 | --- | --- |
 | arrows | drive |
