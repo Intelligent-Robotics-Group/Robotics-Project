@@ -45,7 +45,7 @@ DEFAULT_HSV_RANGES: dict[str, tuple[HsvRange, ...]] = {
         ((170, 70, 50), (180, 255, 255)),
     ),
     "green": (((35, 70, 50), (85, 255, 255)),),
-    "blue": (((95, 70, 50), (135, 255, 255)),),
+    "blue": (((95, 110, 50), (135, 255, 255)),),
     "yellow": (((20, 70, 50), (35, 255, 255)),),
 }
 
@@ -68,6 +68,35 @@ class DetectionConfig:
     colours: dict[str, tuple[HsvRange, ...]] = field(
         default_factory=lambda: {name: bands for name, bands in DEFAULT_HSV_RANGES.items()}
     )
+    #: Distance from the robot origin to the camera along forward x, in metres.
+    camera_forward_offset: float = 0.05
+    #: Enable for a level camera mounted below the top of a standard cargo box.
+    require_above_horizon: bool = True
+    min_aspect_ratio: float = 0.4
+    max_aspect_ratio: float = 2.5
+
+    def __post_init__(self) -> None:
+        if not 0 < self.horizontal_fov < math.pi:
+            raise ValueError("horizontal_fov must be between 0 and pi")
+        if not 0 < self.box_height < math.inf:
+            raise ValueError("box_height must be finite and positive")
+        if not 0 < self.min_area_ratio < 1:
+            raise ValueError("min_area_ratio must be between 0 and 1")
+        if not 0 <= self.scan_tolerance < math.pi:
+            raise ValueError("scan_tolerance must be between 0 and pi")
+        if not math.isfinite(self.camera_forward_offset):
+            raise ValueError("camera_forward_offset must be finite")
+        if not 0 < self.min_aspect_ratio <= self.max_aspect_ratio < math.inf:
+            raise ValueError("expected finite, ordered aspect ratio limits")
+
+
+@dataclass(frozen=True, slots=True)
+class CargoCandidate:
+    """A detection and the pixel rectangle used to locate it."""
+
+    detection: Detection
+    bbox: tuple[int, int, int, int]
+    distance_source: str
 
 
 class ColorCargoDetector:
@@ -98,8 +127,18 @@ class ColorCargoDetector:
 
     # ------------------------------------------------------------------ api --
     def detect(self, image: NDArray[np.uint8], scan: LaserScan) -> list[Detection]:
+        """Return detections for the task planner, from left to right."""
+        return [candidate.detection for candidate in self.detect_candidates(image, scan)]
+
+    def detect_candidates(
+        self, image: NDArray[np.uint8], scan: LaserScan | None
+    ) -> list[CargoCandidate]:
         """Return every cargo box visible in ``image``, sorted left to right."""
-        if image is None or image.size == 0 or image.ndim != 3 or image.shape[2] < 3:
+        if not isinstance(image, np.ndarray):
+            return []
+        if image.ndim != 3 or image.shape[2] not in (3, 4):
+            return []
+        if image.size == 0 or image.dtype != np.uint8:
             return []
 
         height, width = image.shape[:2]
@@ -107,63 +146,74 @@ class ColorCargoDetector:
         focal = (width / 2.0) / math.tan(self.config.horizontal_fov / 2.0)
         min_area = self.config.min_area_ratio * width * height
 
-        detections: list[Detection] = []
+        candidates: list[CargoCandidate] = []
         for colour, bands in self.config.colours.items():
             mask = self._mask(hsv, bands)
             contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             for contour in contours:
                 if cv2.contourArea(contour) < min_area:
                     continue
-                _, _, box_w, box_h = cv2.boundingRect(contour)
-                centre_x = cv2.boundingRect(contour)[0] + box_w / 2.0
-                bearing = -math.atan2(centre_x - width / 2.0, focal)
-                distance = self._distance(bearing, box_h, focal, scan)
-                if distance is None:
+                x, y, box_w, box_h = cv2.boundingRect(contour)
+                if x == 0 or x + box_w >= width:
+                    # A clipped box has an unreliable horizontal centre.
                     continue
-                detections.append(Detection(colour, bearing, distance))
+                aspect = box_w / box_h
+                if not self.config.min_aspect_ratio <= aspect <= self.config.max_aspect_ratio:
+                    continue
+                if self.config.require_above_horizon and y >= height / 2.0:
+                    continue
 
-        detections.sort(key=lambda det: det.bearing)
-        return detections
+                centre_x = x + box_w / 2.0
+                depth = focal * self.config.box_height / box_h
+                forward = depth + self.config.camera_forward_offset
+                left = (width / 2.0 - centre_x) * depth / focal
+                bearing = math.atan2(left, forward)
+
+                distance = self._scan_range(bearing, scan)
+                source = "lidar"
+                if distance is None:
+                    # A box cut off at the top or bottom has an unreliable pixel height.
+                    if y == 0 or y + box_h >= height:
+                        continue
+                    distance = math.hypot(forward, left)
+                    source = "camera_height"
+
+                detection = Detection(colour, bearing, distance)
+                candidates.append(CargoCandidate(detection, (x, y, box_w, box_h), source))
+
+        candidates.sort(key=lambda candidate: candidate.detection.bearing, reverse=True)
+        return candidates
 
     # ------------------------------------------------------------- internals --
     def _mask(self, hsv: NDArray[np.uint8], bands: tuple[HsvRange, ...]) -> NDArray[np.uint8]:
-        mask = np.zeros(hsv.shape[:2], np.uint8)
+        combined = np.zeros(hsv.shape[:2], dtype=np.uint8)
         for lower, upper in bands:
-            mask |= cv2.inRange(hsv, np.array(lower, np.uint8), np.array(upper, np.uint8))
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, self._kernel)
-        return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, self._kernel)
-
-    def _distance(
-        self,
-        bearing: float,
-        box_px: int,
-        focal: float,
-        scan: LaserScan | None,
-    ) -> float | None:
-        measured = self._scan_range(bearing, scan)
-        if measured is not None:
-            return measured
-        if box_px <= 0:
-            return None
-        return focal * self.config.box_height / box_px
+            lower_bound = np.array(lower, dtype=np.uint8)
+            upper_bound = np.array(upper, dtype=np.uint8)
+            band_mask = cv2.inRange(hsv, lower_bound, upper_bound)
+            combined = cv2.bitwise_or(combined, band_mask)
+        return cv2.morphologyEx(combined, cv2.MORPH_OPEN, self._kernel)
 
     def _scan_range(self, bearing: float, scan: LaserScan | None) -> float | None:
         if scan is None:
             return None
         ranges = np.asarray(scan.ranges, dtype=float)
         angles = np.asarray(scan.angles, dtype=float)
-        if ranges.size == 0 or angles.size != ranges.size:
+        if ranges.ndim != 1 or ranges.shape != angles.shape or ranges.size == 0:
             return None
-        offset = np.arctan2(np.sin(angles - bearing), np.cos(angles - bearing))
-        index = int(np.argmin(np.abs(offset)))
-        if abs(offset[index]) > self.config.scan_tolerance:
+
+        valid = np.isfinite(angles) & np.isfinite(ranges)
+        valid &= (ranges > 0) & (ranges >= scan.range_min) & (ranges <= scan.range_max)
+        if not valid.any():
             return None
-        value = float(ranges[index])
-        if not math.isfinite(value):
+
+        ranges = ranges[valid]
+        delta = angles[valid] - bearing
+        wrapped = np.arctan2(np.sin(delta), np.cos(delta))
+        index = int(np.argmin(np.abs(wrapped)))
+        if abs(wrapped[index]) > self.config.scan_tolerance:
             return None
-        if value < scan.range_min or value > scan.range_max:
-            return None
-        return value
+        return float(ranges[index])
 
 
 def make_detector(**overrides: float) -> ColorCargoDetector:
