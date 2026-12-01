@@ -4,6 +4,7 @@ import numpy as np
 from controller import Robot
 
 from warebot.config import Config
+from warebot.lidar import ray_angles
 from warebot.types import LaserScan, Observation, Twist, WheelEncoders
 
 
@@ -29,7 +30,7 @@ class Devices:
         self._lidar.enable(timestep)
         rays = self._lidar.getHorizontalResolution()
         field_of_view = self._lidar.getFov()
-        self._ray_angles = field_of_view / 2 - np.arange(rays) * field_of_view / rays
+        self._ray_angles = ray_angles(field_of_view, rays)
         self._ray_cos = np.cos(self._ray_angles)
         self._ray_sin = np.sin(self._ray_angles)
 
