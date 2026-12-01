@@ -223,6 +223,9 @@ DEF CARGO_4 Solid {
 TurtleBot3Burger {
   translation -4.2 -3.2 0
   controller "turtlebot"
+  controllerArgs [
+    "random"
+  ]
   supervisor TRUE
   extensionSlot [
     RobotisLds01 {

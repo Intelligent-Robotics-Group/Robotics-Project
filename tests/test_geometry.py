@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from warebot.geometry import wrap_angle
-from warebot.types import Pose2D
+from warebot.geometry import distance, wrap_angle
+from warebot.types import Point, Pose2D
 
 
 @pytest.mark.parametrize(
@@ -26,3 +26,7 @@ def test_project_adds_bearing_to_heading():
     point = pose.project(bearing=math.pi / 2, distance=2.0)
 
     assert (point.x, point.y) == pytest.approx((-1.0, 2.0))
+
+
+def test_distance():
+    assert distance(Point(1.0, 1.0), Point(4.0, 5.0)) == pytest.approx(5.0)

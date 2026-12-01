@@ -1,3 +1,4 @@
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -18,11 +19,14 @@ def run() -> None:
     config = load_config()
     timestep = int(robot.getBasicTimeStep())
     devices = Devices(robot, config)
-    scene = Scene(robot, config.mission)
+    randomize = "random" in sys.argv[1:]
+    scene = Scene(robot, config, randomize=randomize)
     teleop = Teleop(robot.getKeyboard(), timestep, config.robot.axle_length)
     pacer = Pacer(robot)
     recorder: Recorder | None = None
     print(HELP)
+    if randomize:
+        print(f"random world from seed {config.seed}")
 
     while robot.step(timestep) != -1:
         observation = devices.observe()
