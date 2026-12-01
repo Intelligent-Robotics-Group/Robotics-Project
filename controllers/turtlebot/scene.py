@@ -3,20 +3,24 @@ import math
 import numpy as np
 from controller import Node, Supervisor
 
+from mover import Mover
 from warebot.config import Config
 from warebot.geometry import wrap_angle
 from warebot.simulation.layout import Layout, Rect, scatter
-from warebot.types import Pose2D
+from warebot.types import Point, Pose2D
 
 CARRY_HEIGHT = 0.35
 BAY_SPACING = 0.3
 CARGO_CLEARANCE = 0.5
 CARGO_SEPARATION = 1.0
+CARGO_SIDE = 0.3
+PAD_MARGIN = 1.0
 
 
 class Scene:
     def __init__(self, robot: Supervisor, config: Config, randomize: bool = False) -> None:
         self._config = config.mission
+        self._step = robot.getBasicTimeStep() / 1000
         self._robot = robot.getSelf()
         self._start = self._world_pose()
         self._dropoff = robot.getFromDef("DROPOFF").getPosition()
@@ -25,6 +29,7 @@ class Scene:
         self._carried: Node | None = None
         self._rest_height = 0.0
         self._delivered = 0
+        self._mover: Mover | None = None
         if randomize:
             self._randomize(robot, config.seed)
 
@@ -62,7 +67,7 @@ class Scene:
         self._waiting.remove(nearest)
         self._carried = nearest
         self._rest_height = nearest.getPosition()[2]
-        self.update()
+        self._carry()
         return True
 
     def drop_off(self) -> bool:
@@ -78,6 +83,12 @@ class Scene:
         return True
 
     def update(self) -> None:
+        self._carry()
+        if self._mover is not None:
+            x, y, _ = self._robot.getPosition()
+            self._mover.update(self._step, Point(x, y))
+
+    def _carry(self) -> None:
         if self._carried is not None:
             x, y, _ = self._robot.getPosition()
             _move(self._carried, x, y, CARRY_HEIGHT)
@@ -92,6 +103,10 @@ class Scene:
         for node, spot in zip(self._waiting, spots, strict=True):
             _move(node, spot.x, spot.y, node.getPosition()[2])
             node.getField("rotation").setSFRotation([0.0, 0.0, 1.0, rng.uniform(0.0, math.pi / 2)])
+        mover = robot.getFromDef("MOVER")
+        if mover is not None:
+            cargo = (Rect.centered(spot.x, spot.y, CARGO_SIDE, CARGO_SIDE) for spot in spots)
+            self._mover = Mover(mover, layout.plus(pad.grown(PAD_MARGIN), *cargo), rng)
 
     def _world_pose(self) -> tuple[float, float, float]:
         x, y, _ = self._robot.getPosition()

@@ -220,6 +220,24 @@ DEF CARGO_4 Solid {
   name "cargo 4"
   boundingObject USE CARGO_4_SHAPE
 }
+DEF MOVER Solid {
+  translation 2.2 0 0.12
+  children [
+    DEF MOVER_SHAPE Shape {
+      appearance PBRAppearance {
+        baseColor 0.12 0.12 0.12
+        roughness 1
+        metalness 0
+      }
+      geometry Cylinder {
+        height 0.24
+        radius 0.15
+      }
+    }
+  ]
+  name "mover"
+  boundingObject USE MOVER_SHAPE
+}
 TurtleBot3Burger {
   translation -4.2 -3.2 0
   controller "turtlebot"
