@@ -1,3 +1,4 @@
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -18,11 +19,15 @@ def run() -> None:
     config = load_config()
     timestep = int(robot.getBasicTimeStep())
     devices = Devices(robot, config)
-    scene = Scene(robot, config.mission)
+    randomize = "random" in sys.argv[1:]
+    scene = Scene(robot, config, randomize=randomize)
     teleop = Teleop(robot.getKeyboard(), timestep, config.robot.axle_length)
     pacer = Pacer(robot)
     recorder: Recorder | None = None
+    collisions = scene.collisions
     print(HELP)
+    if randomize:
+        print(f"random world from seed {config.seed}")
 
     while robot.step(timestep) != -1:
         observation = devices.observe()
@@ -38,6 +43,10 @@ def run() -> None:
             print("picked up" if scene.pick_up() else "no cargo within reach")
         if keys.drop_off:
             print("dropped off" if scene.drop_off() else "not at the drop-off point")
+
+        if scene.collisions != collisions:
+            collisions = scene.collisions
+            print(f"collisions: {collisions.static} static, {collisions.moving} moving")
 
         if keys.toggle_recording:
             if recorder is None:

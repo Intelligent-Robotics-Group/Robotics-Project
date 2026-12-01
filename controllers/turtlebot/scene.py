@@ -1,26 +1,43 @@
 import math
 
+import numpy as np
 from controller import Node, Supervisor
 
-from warebot.config import MissionConfig
+from mover import Mover
+from warebot.config import Config
 from warebot.geometry import wrap_angle
-from warebot.types import Pose2D
+from warebot.simulation.collisions import CollisionCounter, Collisions
+from warebot.simulation.layout import Layout, Rect, scatter
+from warebot.types import Point, Pose2D
 
 CARRY_HEIGHT = 0.35
 BAY_SPACING = 0.3
+CARGO_CLEARANCE = 0.5
+CARGO_SEPARATION = 1.0
+CARGO_SIDE = 0.3
+PAD_MARGIN = 1.0
+FLOOR_HEIGHT = 0.01
 
 
 class Scene:
-    def __init__(self, robot: Supervisor, config: MissionConfig) -> None:
-        self._config = config
+    def __init__(self, robot: Supervisor, config: Config, randomize: bool = False) -> None:
+        self._config = config.mission
+        self._supervisor = robot
+        self._step = robot.getBasicTimeStep() / 1000
         self._robot = robot.getSelf()
+        self._robot.enableContactPointsTracking(int(robot.getBasicTimeStep()), True)
         self._start = self._world_pose()
         self._dropoff = robot.getFromDef("DROPOFF").getPosition()
         self._bay = robot.getFromDef("DELIVERY_BAY").getPosition()
-        self._waiting = _cargo_nodes(robot)
+        self._waiting = _nodes(robot, "CARGO")
         self._carried: Node | None = None
         self._rest_height = 0.0
         self._delivered = 0
+        self._mover: Mover | None = None
+        self._static = CollisionCounter()
+        self._moving = CollisionCounter()
+        if randomize:
+            self._randomize(robot, config.seed)
 
     @property
     def carrying(self) -> bool:
@@ -33,6 +50,10 @@ class Scene:
     @property
     def waiting(self) -> int:
         return len(self._waiting)
+
+    @property
+    def collisions(self) -> Collisions:
+        return Collisions(self._static.count, self._moving.count)
 
     def robot_pose(self) -> Pose2D:
         x, y, theta = self._world_pose()
@@ -56,7 +77,7 @@ class Scene:
         self._waiting.remove(nearest)
         self._carried = nearest
         self._rest_height = nearest.getPosition()[2]
-        self.update()
+        self._carry()
         return True
 
     def drop_off(self) -> bool:
@@ -72,9 +93,41 @@ class Scene:
         return True
 
     def update(self) -> None:
+        self._carry()
+        self._count_collisions()
+        if self._mover is not None:
+            x, y, _ = self._robot.getPosition()
+            self._mover.update(self._step, Point(x, y))
+
+    def _count_collisions(self) -> None:
+        time = self._supervisor.getTime()
+        contacts = self._robot.getContactPoints(True)
+        points = [contact.point for contact in contacts if contact.point[2] > FLOOR_HEIGHT]
+        moving = [
+            point for point in points if self._mover is not None and self._mover.touches(point)
+        ]
+        self._moving.update(time, bool(moving))
+        self._static.update(time, len(points) > len(moving))
+
+    def _carry(self) -> None:
         if self._carried is not None:
             x, y, _ = self._robot.getPosition()
             _move(self._carried, x, y, CARRY_HEIGHT)
+
+    def _randomize(self, robot: Supervisor, seed: int) -> None:
+        rng = np.random.default_rng(seed)
+        layout = _layout(robot)
+        pad = _pad(robot)
+        spots = scatter(
+            rng, layout.plus(pad), len(self._waiting), CARGO_CLEARANCE, CARGO_SEPARATION
+        )
+        for node, spot in zip(self._waiting, spots, strict=True):
+            _move(node, spot.x, spot.y, node.getPosition()[2])
+            node.getField("rotation").setSFRotation([0.0, 0.0, 1.0, rng.uniform(0.0, math.pi / 2)])
+        mover = robot.getFromDef("MOVER")
+        if mover is not None:
+            cargo = (Rect.centered(spot.x, spot.y, CARGO_SIDE, CARGO_SIDE) for spot in spots)
+            self._mover = Mover(mover, layout.plus(pad.grown(PAD_MARGIN), *cargo), rng)
 
     def _world_pose(self) -> tuple[float, float, float]:
         x, y, _ = self._robot.getPosition()
@@ -85,11 +138,33 @@ class Scene:
         return math.dist(cargo.getPosition()[:2], self._robot.getPosition()[:2])
 
 
-def _cargo_nodes(robot: Supervisor) -> list[Node]:
+def _nodes(robot: Supervisor, name: str) -> list[Node]:
     nodes = []
-    while (node := robot.getFromDef(f"CARGO_{len(nodes)}")) is not None:
+    while (node := robot.getFromDef(f"{name}_{len(nodes)}")) is not None:
         nodes.append(node)
     return nodes
+
+
+def _layout(robot: Supervisor) -> Layout:
+    arena = robot.getFromDef("ARENA")
+    x, y, _ = arena.getPosition()
+    width, depth = arena.getField("floorSize").getSFVec2f()
+    obstacles = (
+        _rect(node, node.getField("boundingObject").getSFNode())
+        for node in _nodes(robot, "OBSTACLE")
+    )
+    return Layout(Rect.centered(x, y, width, depth), tuple(obstacles))
+
+
+def _pad(robot: Supervisor) -> Rect:
+    pad = robot.getFromDef("DROPOFF")
+    return _rect(pad, pad.getField("children").getMFNode(0))
+
+
+def _rect(node: Node, shape: Node) -> Rect:
+    x, y, _ = node.getPosition()
+    width, depth, _ = shape.getField("geometry").getSFNode().getField("size").getSFVec3f()
+    return Rect.centered(x, y, width, depth)
 
 
 def _move(node: Node, x: float, y: float, z: float) -> None:
