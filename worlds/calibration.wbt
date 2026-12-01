@@ -1,0 +1,73 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/RectangleArena.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/robotis/turtlebot/protos/TurtleBot3Burger.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/robotis/protos/RobotisLds01.proto"
+
+WorldInfo {
+  basicTimeStep 32
+}
+Viewpoint {
+  orientation -0.5773502691896258 0.5773502691896258 0.5773502691896258 2.0943951023931957
+  position 0 0 13
+}
+Background {
+  skyColor [
+    0.75 0.78 0.82
+  ]
+}
+DirectionalLight {
+  direction -0.4 -0.3 -1
+  intensity 2
+}
+RectangleArena {
+  floorSize 8 6
+  floorAppearance PBRAppearance {
+    baseColor 0.82 0.82 0.8
+    roughness 1
+    metalness 0
+  }
+  wallThickness 0.05
+  wallHeight 0.5
+  wallAppearance PBRAppearance {
+    baseColor 0.6 0.62 0.65
+    roughness 1
+    metalness 0
+  }
+}
+DEF CARGO_0 Solid {
+  translation -2 0 0.1
+  children [
+    DEF CARGO_SHAPE Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.05 0.05
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.2 0.2 0.2
+      }
+    }
+  ]
+  name "cargo 0"
+  boundingObject USE CARGO_SHAPE
+}
+TurtleBot3Burger {
+  translation -3 0 0
+  controller "turtlebot"
+  controllerArgs [
+    "calibrate"
+  ]
+  supervisor TRUE
+  extensionSlot [
+    RobotisLds01 {
+    }
+    Camera {
+      translation 0.08 0 -0.033
+      name "camera"
+      fieldOfView 1.085
+      width 320
+      height 240
+    }
+  ]
+}
