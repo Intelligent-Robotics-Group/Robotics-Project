@@ -24,6 +24,7 @@ def run() -> None:
     teleop = Teleop(robot.getKeyboard(), timestep, config.robot.axle_length)
     pacer = Pacer(robot)
     recorder: Recorder | None = None
+    collisions = scene.collisions
     print(HELP)
     if randomize:
         print(f"random world from seed {config.seed}")
@@ -42,6 +43,10 @@ def run() -> None:
             print("picked up" if scene.pick_up() else "no cargo within reach")
         if keys.drop_off:
             print("dropped off" if scene.drop_off() else "not at the drop-off point")
+
+        if scene.collisions != collisions:
+            collisions = scene.collisions
+            print(f"collisions: {collisions.static} static, {collisions.moving} moving")
 
         if keys.toggle_recording:
             if recorder is None:

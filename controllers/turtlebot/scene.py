@@ -6,6 +6,7 @@ from controller import Node, Supervisor
 from mover import Mover
 from warebot.config import Config
 from warebot.geometry import wrap_angle
+from warebot.simulation.collisions import CollisionCounter, Collisions
 from warebot.simulation.layout import Layout, Rect, scatter
 from warebot.types import Point, Pose2D
 
@@ -15,13 +16,16 @@ CARGO_CLEARANCE = 0.5
 CARGO_SEPARATION = 1.0
 CARGO_SIDE = 0.3
 PAD_MARGIN = 1.0
+FLOOR_HEIGHT = 0.01
 
 
 class Scene:
     def __init__(self, robot: Supervisor, config: Config, randomize: bool = False) -> None:
         self._config = config.mission
+        self._supervisor = robot
         self._step = robot.getBasicTimeStep() / 1000
         self._robot = robot.getSelf()
+        self._robot.enableContactPointsTracking(int(robot.getBasicTimeStep()), True)
         self._start = self._world_pose()
         self._dropoff = robot.getFromDef("DROPOFF").getPosition()
         self._bay = robot.getFromDef("DELIVERY_BAY").getPosition()
@@ -30,6 +34,8 @@ class Scene:
         self._rest_height = 0.0
         self._delivered = 0
         self._mover: Mover | None = None
+        self._static = CollisionCounter()
+        self._moving = CollisionCounter()
         if randomize:
             self._randomize(robot, config.seed)
 
@@ -44,6 +50,10 @@ class Scene:
     @property
     def waiting(self) -> int:
         return len(self._waiting)
+
+    @property
+    def collisions(self) -> Collisions:
+        return Collisions(self._static.count, self._moving.count)
 
     def robot_pose(self) -> Pose2D:
         x, y, theta = self._world_pose()
@@ -84,9 +94,20 @@ class Scene:
 
     def update(self) -> None:
         self._carry()
+        self._count_collisions()
         if self._mover is not None:
             x, y, _ = self._robot.getPosition()
             self._mover.update(self._step, Point(x, y))
+
+    def _count_collisions(self) -> None:
+        time = self._supervisor.getTime()
+        contacts = self._robot.getContactPoints(True)
+        points = [contact.point for contact in contacts if contact.point[2] > FLOOR_HEIGHT]
+        moving = [
+            point for point in points if self._mover is not None and self._mover.touches(point)
+        ]
+        self._moving.update(time, bool(moving))
+        self._static.update(time, len(points) > len(moving))
 
     def _carry(self) -> None:
         if self._carried is not None:

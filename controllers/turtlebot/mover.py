@@ -1,3 +1,6 @@
+import math
+from collections.abc import Sequence
+
 import numpy as np
 from controller import Node
 
@@ -8,6 +11,7 @@ from warebot.types import Point
 SPEED = 0.15
 MARGIN = 0.25
 KEEP_OFF = 0.2
+TOUCH = 0.02
 
 
 class Mover:
@@ -24,6 +28,10 @@ class Mover:
     def update(self, dt: float, robot: Point) -> None:
         self._wanderer.step(dt, robot)
         self._place()
+
+    def touches(self, point: Sequence[float]) -> bool:
+        position = self._wanderer.position
+        return math.dist(point[:2], (position.x, position.y)) < self._radius + TOUCH
 
     def _place(self) -> None:
         position = self._wanderer.position
