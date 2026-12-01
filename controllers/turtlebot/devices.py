@@ -4,7 +4,7 @@ import numpy as np
 from controller import Robot
 
 from warebot.config import Config
-from warebot.lidar import ray_angles
+from warebot.lidar import mend_seams, ray_angles
 from warebot.types import LaserScan, Observation, Twist, WheelEncoders
 
 
@@ -55,7 +55,7 @@ class Devices:
         self._right_motor.setVelocity(max(-limit, min(limit, right / scale)))
 
     def _scan(self) -> LaserScan:
-        measured = np.array(self._lidar.getRangeImage(), dtype=np.float64)
+        measured = mend_seams(np.array(self._lidar.getRangeImage(), dtype=np.float64))
         hit = np.isfinite(measured)
         reach = np.where(hit, measured, 0.0)
         x = reach * self._ray_cos + self._config.lidar_offset

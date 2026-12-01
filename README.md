@@ -34,5 +34,6 @@ Records are saved to `recordings/` and can be played back without Webots using `
 - SI units and radians. World coordinate system origin is defined by the robot's initial pose: x-axis to the front, y-axis to the left. Since the robot initially starts on the delivery pad, it is the origin.
 - Grids have `[row, col]`, i.e., `[y, x]` indexes.
 - Lidar measurements are in the robot's frame of reference, therefore the angles are per ray and not uniformly spaced. Rays that hit nothing are marked as `inf`.
+- The Webots lidar is rendered as four images. The last ray of each (bearings of 45 and 135 degrees on both sides) can overshoot at an edge; `devices.py` replaces such a reading with its nearer neighbour.
 - Camera frames are BGR.
 - Everything below `src/warebot` does not depend on Webots.
