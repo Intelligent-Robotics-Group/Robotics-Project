@@ -52,6 +52,23 @@ DEF CARGO_0 Solid {
   name "cargo 0"
   boundingObject USE CARGO_SHAPE
 }
+DEF SCREEN Solid {
+  translation 0 10 0.15
+  children [
+    DEF SCREEN_SHAPE Shape {
+      appearance PBRAppearance {
+        baseColor 0.42 0.42 0.42
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.02 0.6 0.3
+      }
+    }
+  ]
+  name "screen"
+  boundingObject USE SCREEN_SHAPE
+}
 TurtleBot3Burger {
   translation -3 0 0
   controller "turtlebot"
