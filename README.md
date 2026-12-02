@@ -14,9 +14,11 @@ uv run ruff check
 
 ## Run
 
-Open `worlds/mvp.wbt` in Webots and click inside the 3D view. There is no autonomous mode yet, so the robot is controlled via the keyboard.
+Open `worlds/mvp.wbt` in Webots and click inside the 3D view. The robot is controlled via the keyboard.
 
 `worlds/warehouse.wbt` is a larger warehouse, 10 x 8 m, with five boxes scattered from `seed` in `config/default.toml` and one wandering obstacle that waits for the robot. Collisions are printed, static and moving counted separately.
+
+With `WAREBOT_MODE=auto` in the environment the robot runs the whole mission in `worlds/warehouse.wbt` by itself: explore, pick up and deliver the five boxes. `WAREBOT_SEED` sets the seed. The pose comes from the simulator until SLAM is merged.
 
 | Key | |
 | --- | --- |

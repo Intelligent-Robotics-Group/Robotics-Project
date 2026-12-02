@@ -15,6 +15,8 @@ if Path(sys.prefix).resolve() != VENV.resolve():
 
 if "calibrate" in sys.argv[1:]:
     from calibration import run
+elif os.environ.get("WAREBOT_MODE") == "auto":
+    from autonomous import run
 else:
     from session import run
 

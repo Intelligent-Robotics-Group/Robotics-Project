@@ -40,5 +40,5 @@ goal_attempts = 2
 idle_steps = 60
 
 [mission]
-pickup_distance = 0.4
+pickup_distance = 0.6
 dropoff_radius = 0.3
