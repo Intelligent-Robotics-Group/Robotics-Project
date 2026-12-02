@@ -108,6 +108,20 @@ Open `worlds/mvp.wbt` in Webots and click inside the 3D view to use keyboard con
 
 Records are saved to `recordings/` and can be played back without Webots using `warebot.recording.load`. Every record frame has the sensor data and the true pose.
 
+## Platform support
+
+Webots needs an OpenGL context, so where a run can happen depends on the platform.
+
+| Platform | Batch runs | Notes |
+| --- | --- | --- |
+| Windows | Yes, unattended | The launcher finds `C:\Program Files\Webots` by default and runs Webots without a visible window. |
+| Linux | Yes, unattended | Run through `scripts/run_headless.sh`, which starts a virtual display with `xvfb-run` and falls back to software rendering. Needs `xvfb`, `libgl1` and the Linux build of Webots. |
+| macOS | Manual only | Webots must run inside a logged-in desktop session; there is no virtual display. Launch from a terminal in that session, and expect the window to appear. |
+
+The default installation path is resolved per platform, and `WEBOTS_HOME` overrides
+it. `--minimize` is Windows-only and is not passed elsewhere. One Webots instance
+uses one port, so parallel runs need distinct `--port` values.
+
 ## Notes
 
 - Every module implements its interface from `src/warebot/interfaces.py`. Should something need to be changed in the interface, it should be done in a pull request.
