@@ -33,6 +33,7 @@ min_frontier_length = 0.2
 min_goal_distance = 0.35
 goal_separation = 0.6
 goal_attempts = 2
+idle_steps = 60
 
 [mission]
 pickup_distance = 0.4

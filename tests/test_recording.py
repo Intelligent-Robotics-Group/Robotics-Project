@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from warebot.recording import Frame, load, save
+from warebot.recording import Frame, Recorder, load, save
 from warebot.types import LaserScan, Observation, Pose2D, WheelEncoders
 
 
@@ -58,3 +58,34 @@ def test_recording_without_camera_frames(tmp_path):
 def test_empty_recording_is_rejected(tmp_path):
     with pytest.raises(ValueError):
         save(tmp_path / "lap.npz", [])
+
+
+@pytest.mark.parametrize("compress", [True, False])
+def test_recorder_saves_what_it_was_given(tmp_path, compress):
+    frames = [frame(0, True), frame(1, False), frame(2, True)]
+    recorder = Recorder()
+    for item in frames:
+        recorder.add(item.observation, item.truth)
+    path = tmp_path / "lap.npz"
+
+    recorder.save(path, compress)
+
+    assert len(recorder) == len(frames)
+    for actual, expected in zip(load(path), frames, strict=True):
+        assert_same(actual, expected)
+    assert [file.name for file in tmp_path.iterdir()] == ["lap.npz"]
+
+
+def test_failed_save_leaves_no_recording_behind(tmp_path, monkeypatch):
+    def fail(*_):
+        raise OSError("disk full")
+
+    item = frame(0, True)
+    recorder = Recorder()
+    recorder.add(item.observation, item.truth)
+    monkeypatch.setattr("os.replace", fail)
+
+    with pytest.raises(OSError):
+        recorder.save(tmp_path / "lap.npz")
+
+    assert not (tmp_path / "lap.npz").exists()

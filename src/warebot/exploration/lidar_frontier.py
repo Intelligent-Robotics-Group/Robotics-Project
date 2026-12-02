@@ -2,8 +2,12 @@ import math
 
 from warebot.config import ExplorationConfig
 from warebot.exploration.frontier import detect_frontiers
+from warebot.geometry import wrap_angle
 from warebot.grid import CoverageGrid, OccupancyGrid
 from warebot.types import Point, Pose2D, Waypoint
+
+STILL_DISTANCE = 0.02
+STILL_ANGLE = 0.05
 
 
 class LidarFrontierSelector:
@@ -12,18 +16,20 @@ class LidarFrontierSelector:
         self._goal: Waypoint | None = None
         self._visited: list[Point] = []
         self._failed: list[Point] = []
-        self._exhausted = False
+        self._anchor: Pose2D | None = None
+        self._still = 0
+        self._empty = 0
 
     @property
     def exhausted(self) -> bool:
-        return self._exhausted
+        return self._empty >= self._config.idle_steps
 
     def select(self, pose: Pose2D, grid: OccupancyGrid, coverage: CoverageGrid) -> Waypoint | None:
         frontiers = detect_frontiers(grid, self._config.min_frontier_length)
         targets = [frontier.target for frontier in frontiers]
 
         if self._goal is not None:
-            if _distance(pose, self._goal) < self._config.min_goal_distance:
+            if self._arrived(pose):
                 self._visited.append(Point(self._goal.x, self._goal.y))
                 self._goal = None
             elif self._near(self._goal, targets):
@@ -32,15 +38,31 @@ class LidarFrontierSelector:
                 self._goal = None
 
         target = self._choose(pose, targets)
-        self._exhausted = target is None and bool(grid.free.any())
         if target is not None:
             self._goal = Waypoint(target.x, target.y)
+            self._anchor = pose
+            self._still = 0
+            self._empty = 0
+        elif grid.free.any():
+            self._empty += 1
         return self._goal
 
     def unreachable(self, goal: Waypoint) -> None:
         self._failed.append(Point(goal.x, goal.y))
         if self._goal == goal:
             self._goal = None
+
+    def _arrived(self, pose: Pose2D) -> bool:
+        if _distance(pose, self._goal) < self._config.min_goal_distance:
+            return True
+        moved = _distance(pose, self._anchor) > STILL_DISTANCE
+        turned = abs(wrap_angle(pose.theta - self._anchor.theta)) > STILL_ANGLE
+        if moved or turned:
+            self._anchor = pose
+            self._still = 0
+            return False
+        self._still += 1
+        return self._still >= self._config.idle_steps
 
     def _choose(self, pose: Pose2D, targets: list[Point]) -> Point | None:
         candidates = [

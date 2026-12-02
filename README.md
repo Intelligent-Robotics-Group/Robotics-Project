@@ -103,7 +103,7 @@ Open `worlds/mvp.wbt` in Webots and click inside the 3D view to use keyboard con
 | 1 to 3 | speed, 3 is the maximum robot speed |
 | 4 to 6 | maximum speed with the simulation sped up 1.5x, 2x or 3x |
 | P | pick up the closest box if close enough |
-| D | deliver it, only if on the green square |
+| D | deliver it, only if on the dark square |
 | R | start/stop recording |
 
 Records are saved to `recordings/` and can be played back without Webots using `warebot.recording.load`. Every record frame has the sensor data and the true pose.
