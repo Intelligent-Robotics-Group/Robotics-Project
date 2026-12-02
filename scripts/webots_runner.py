@@ -10,6 +10,39 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def platform_paths(platform, home):
+    """Return the simulator, the controller launcher and the extra binary directory."""
+    home = Path(home)
+    if platform == "win32":
+        binary = home / "msys64/mingw64/bin"
+        return binary / "webots-bin.exe", binary / "webots-controller.exe", binary
+    if platform == "darwin":
+        contents = home / "Contents"
+        return contents / "MacOS/webots", contents / "MacOS/webots-controller", None
+    return home / "webots", home / "webots-controller", None
+
+
+def build_command(platform, simulator, world, *, port=1259, show=False, realtime=False):
+    """Return the Webots argument list for this platform.
+
+    ``--minimize`` only exists on Windows; passing it elsewhere makes Webots reject
+    the command line. macOS and Linux still need a display, so callers either run
+    with ``show`` from a desktop session or under a virtual display.
+    """
+    command = [
+        str(simulator),
+        "--batch",
+        "--stdout",
+        "--stderr",
+        f"--port={port}",
+        "--mode=realtime" if realtime else "--mode=fast",
+    ]
+    if not show and platform == "win32":
+        command.append("--minimize")
+    command.append(str(world))
+    return command
+
+
 def run_webots(
     home,
     world,
@@ -29,19 +62,14 @@ def run_webots(
             raise RuntimeError(f"port {port} is occupied; choose another --port") from error
     home = Path(home).resolve()
     env = os.environ.copy()
-    if sys.platform == "win32":
-        binary = home / "msys64/mingw64/bin"
-        simulator, launcher = binary / "webots-bin.exe", binary / "webots-controller.exe"
+    simulator, launcher, binary = platform_paths(sys.platform, home)
+    if binary is not None:
         env["PATH"] = os.pathsep.join([str(binary), str(binary / "cpp"), env.get("PATH", "")])
         profile = output / "profile"
         (profile / "Temp").mkdir(parents=True, exist_ok=True)
         env["LOCALAPPDATA"] = str(profile)
-    elif sys.platform == "darwin":
-        simulator = home / "Contents/MacOS/webots"
-        launcher = home / "Contents/MacOS/webots-controller"
+    if sys.platform == "darwin":
         home = home / "Contents"
-    else:
-        simulator, launcher = home / "webots", home / "webots-controller"
     if not simulator.is_file() or not launcher.is_file():
         raise FileNotFoundError("Webots executable not found; specify --webots-home")
     env["WEBOTS_HOME"] = str(home)
@@ -57,17 +85,7 @@ def run_webots(
         str(controller),
         *map(str, arguments),
     ]
-    command = [
-        str(simulator),
-        "--batch",
-        "--stdout",
-        "--stderr",
-        f"--port={port}",
-        "--mode=realtime" if realtime else "--mode=fast",
-    ]
-    if not show and sys.platform == "win32":
-        command.append("--minimize")
-    command.append(str(world))
+    command = build_command(sys.platform, simulator, world, port=port, show=show, realtime=realtime)
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     with (output / "webots.log").open("w", encoding="utf-8") as log:
         simulation = subprocess.Popen(
