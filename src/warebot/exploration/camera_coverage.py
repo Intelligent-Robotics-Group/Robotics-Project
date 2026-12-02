@@ -24,16 +24,21 @@ class CameraCoverageSelector(LidarFrontierSelector):
         self._sweep_left = 0
         self.inspection_goals = 0
         self.sweeps = 0
+        self._coverage_complete = False
 
     @property
     def sweeping(self):
         return self._sweep_left > 0
 
+    @property
+    def exhausted(self):
+        return self._coverage_complete or super().exhausted
+
     def select(self, pose, grid, coverage):
         self._coverage = coverage
         if self._sweep_left:
             self._sweep_left -= 1
-            self._exhausted = False
+            self._coverage_complete = False
             return None
         if self._inspection is not None:
             if math.hypot(pose.x - self._inspection.x, pose.y - self._inspection.y) > 0.2:
@@ -42,7 +47,7 @@ class CameraCoverageSelector(LidarFrontierSelector):
             self._inspection = None
             self._sweep_left = 59  # 59 camera periods at 0.128 s and 0.85 rad/s.
             self.sweeps += 1
-            self._exhausted = False
+            self._coverage_complete = False
             return None
         goal = super().select(pose, grid, coverage)
         if goal is not None:
@@ -70,9 +75,9 @@ class CameraCoverageSelector(LidarFrontierSelector):
                 continue
             self._inspection = target
             self.inspection_goals += 1
-            self._exhausted = False
+            self._coverage_complete = False
             return target
-        self._exhausted = bool(grid.free.any())
+        self._coverage_complete = bool(grid.free.any())
         return None
 
     def unreachable(self, goal):

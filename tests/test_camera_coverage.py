@@ -18,7 +18,8 @@ def test_camera_blind_spots_are_inspected_after_lidar_mapping_finishes():
     grid, coverage = mapped_room()
     pose = Pose2D(0, 0, 0)
     baseline = LidarFrontierSelector(config.exploration)
-    assert baseline.select(pose, grid, coverage) is None
+    for _ in range(config.exploration.idle_steps):
+        assert baseline.select(pose, grid, coverage) is None
     assert baseline.exhausted
     selector = CameraCoverageSelector(config.exploration, config.planning)
     goal = selector.select(pose, grid, coverage)
