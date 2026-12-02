@@ -6,6 +6,7 @@ import pytest
 
 from warebot.config import load_config
 from warebot.exploration.frontier import detect_frontiers
+from warebot.lidar import ray_angles
 from warebot.mapping.lidar_mapper import LidarMapper
 from warebot.types import LaserScan, Pose2D
 
@@ -23,6 +24,7 @@ HIT = log_odds(CONFIG.hit_probability)
 MISS = log_odds(CONFIG.miss_probability)
 LOWER = log_odds(CONFIG.min_probability)
 UPPER = log_odds(CONFIG.max_probability)
+SCANS_TO_FREE = math.floor(log_odds(CONFIG.free_threshold) / MISS) + 1
 
 
 def scan(ranges, angles, range_max: float = RANGE_MAX) -> LaserScan:
@@ -49,7 +51,7 @@ def test_new_map_is_unknown(mapper):
 
 
 def test_ray_marks_the_hit_occupied_and_the_space_before_it_free(mapper):
-    for _ in range(2):
+    for _ in range(SCANS_TO_FREE):
         grid = mapper.update(ORIGIN, scan([1.02], [0.0]))
 
     assert grid.occupied[cell(mapper, 1.03, 0.01)]
@@ -64,7 +66,7 @@ def test_update_returns_the_mapper_grid(mapper):
 
 
 def test_ray_without_a_return_clears_space_up_to_the_maximum_range(mapper):
-    for _ in range(2):
+    for _ in range(SCANS_TO_FREE):
         grid = mapper.update(ORIGIN, scan([np.inf], [0.0], range_max=1.5))
 
     assert not grid.occupied.any()
@@ -150,7 +152,7 @@ def test_closed_room_is_mapped_without_frontiers(mapper):
         ranges = np.minimum(half / np.abs(np.cos(angles)), half / np.abs(np.sin(angles)))
     pose = Pose2D(0.0, 0.0, 0.0)
 
-    for _ in range(3):
+    for _ in range(SCANS_TO_FREE):
         grid = mapper.update(pose, scan(ranges, angles))
 
     row_low, col_low = cell(mapper, -half, -half)
@@ -162,6 +164,86 @@ def test_closed_room_is_mapped_without_frontiers(mapper):
     assert grid.free[row_low + 1 : row_high, col_low + 1 : col_high].all()
     assert grid.unknown[: row_low - 1].all()
     assert detect_frontiers(grid, load_config().exploration.min_frontier_length) == []
+
+
+LDS_ANGLES = ray_angles(2 * math.pi, 360)
+CELL_CENTRE = Pose2D(0.025, 0.025, 0.0)
+SIDE_RAYS = [math.radians(0.7), -math.radians(0.7)]
+
+
+@pytest.fixture
+def full_mapper() -> LidarMapper:
+    return LidarMapper(load_config().map)
+
+
+def test_space_between_rays_far_from_the_robot_is_free(full_mapper):
+    for _ in range(SCANS_TO_FREE):
+        grid = full_mapper.update(ORIGIN, scan(np.full(360, np.inf), LDS_ANGLES))
+
+    rows, cols = np.indices(grid.spec.shape)
+    centres = grid.spec.cells_to_world(np.column_stack((rows.ravel(), cols.ravel())))
+    away = np.hypot(centres[:, 0] - ORIGIN.x, centres[:, 1] - ORIGIN.y).reshape(grid.spec.shape)
+    assert grid.free[away < RANGE_MAX - 0.1].all()
+    assert len(detect_frontiers(grid, load_config().exploration.min_frontier_length)) == 1
+
+
+def test_space_between_rays_stops_short_of_the_wall(full_mapper):
+    grid = full_mapper.update(CELL_CENTRE, scan([3.0, 3.0], SIDE_RAYS))
+
+    assert grid.log_odds[full_mapper.grid.spec.world_to_cell(2.85, 0.025)] == pytest.approx(MISS)
+    assert grid.log_odds[full_mapper.grid.spec.world_to_cell(3.01, 0.025)] == 0
+
+
+def test_wall_seen_at_a_glancing_angle_is_not_cleared(full_mapper):
+    wall_y = 0.325
+    angles = np.radians([8.4, 7.0])
+    ranges = (wall_y - CELL_CENTRE.y) / np.sin(angles)
+
+    grid = full_mapper.update(CELL_CENTRE, scan(ranges, angles))
+
+    before_the_hits = full_mapper.grid.spec.world_to_cell(1.85, wall_y)
+    between_the_hits = full_mapper.grid.spec.world_to_cell(2.35, wall_y)
+    assert grid.log_odds[before_the_hits] == 0
+    assert grid.log_odds[between_the_hits] == 0
+
+
+def test_object_edge_in_front_of_a_far_wall_is_not_joined_to_it(full_mapper):
+    grid = full_mapper.update(CELL_CENTRE, scan([1.0, 3.0], SIDE_RAYS))
+
+    behind_edge = full_mapper.grid.spec.world_to_cell(1.5, 0.007)
+    assert grid.log_odds[behind_edge] == pytest.approx(MISS)
+
+
+def test_space_between_a_hit_and_an_open_ray_is_not_filled(full_mapper):
+    grid = full_mapper.update(CELL_CENTRE, scan([3.0, np.inf], SIDE_RAYS))
+
+    assert grid.log_odds[full_mapper.grid.spec.world_to_cell(2.5, 0.025)] == 0
+
+
+def test_space_between_rays_keeps_a_known_obstacle(full_mapper):
+    obstacle = full_mapper.grid.spec.world_to_cell(3.0, 0.025)
+    full_mapper.grid.log_odds[obstacle] = UPPER
+
+    grid = full_mapper.update(CELL_CENTRE, scan([3.4, 3.4], SIDE_RAYS))
+
+    assert grid.log_odds[obstacle] == pytest.approx(UPPER)
+    assert grid.log_odds[full_mapper.grid.spec.world_to_cell(2.9, 0.025)] == pytest.approx(MISS)
+
+
+def test_space_is_not_filled_across_missing_rays(full_mapper):
+    ranges = np.full(360, 3.0)
+    ranges[170:190] = 0.05
+
+    grid = full_mapper.update(CELL_CENTRE, scan(ranges, LDS_ANGLES))
+
+    assert grid.log_odds[full_mapper.grid.spec.world_to_cell(1.5, 0.025)] == 0
+    assert grid.log_odds[full_mapper.grid.spec.world_to_cell(-1.5, 0.025)] == pytest.approx(MISS)
+
+
+def test_widely_spaced_rays_are_not_filled_between(mapper):
+    grid = mapper.update(ORIGIN, scan([1.5, 1.5], [0.0, math.pi / 2]))
+
+    assert grid.log_odds[cell(mapper, 0.7, 0.7)] == 0
 
 
 def test_default_probabilities_are_ordered():
