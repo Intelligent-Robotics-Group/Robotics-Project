@@ -8,8 +8,9 @@ from controller import Supervisor
 from devices import Devices
 from scene import Scene
 from warebot.config import Config, ExplorationStrategy, load_config
+from warebot.exploration.camera_coverage import CameraCoverageTracker
 from warebot.exploration.lidar_frontier import LidarFrontierSelector
-from warebot.grid import CoverageGrid, GridSpec, OccupancyGrid
+from warebot.grid import OccupancyGrid
 from warebot.interfaces import GoalSelector
 from warebot.mapping.lidar_mapper import LidarMapper
 from warebot.mission.task_planner import TaskPlanner, TaskPlannerConfig
@@ -31,14 +32,6 @@ class TruePose:
 
     def update(self, observation: Observation, grid: OccupancyGrid) -> Pose2D:
         return self._scene.robot_pose()
-
-
-class NoCoverage:
-    def __init__(self, spec: GridSpec) -> None:
-        self._coverage = CoverageGrid(spec)
-
-    def update(self, pose: Pose2D, grid: OccupancyGrid) -> CoverageGrid:
-        return self._coverage
 
 
 def run() -> None:
@@ -74,7 +67,7 @@ def _mission(robot: Supervisor, output: Path | None) -> bool:
         config,
         TruePose(scene),
         mapper,
-        NoCoverage(mapper.grid.spec),
+        CameraCoverageTracker(mapper.grid.spec, config.camera, timestep / 1000),
         ColorCargoDetector.from_camera(config.camera),
         mission,
         AStarPathPlanner(config.planning),

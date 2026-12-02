@@ -10,6 +10,8 @@ max_angular_speed = 2.84
 [camera]
 horizontal_fov = 1.085
 frame_interval = 0.128
+detection_distances = [0.4, 2.8, 3.0, 3.2, 3.4, 3.6]
+detection_rates = [1.0, 1.0, 0.97, 0.89, 0.66, 0.41]
 
 [map]
 size = 20.0
