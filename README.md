@@ -31,6 +31,23 @@ With `WAREBOT_MODE=auto` in the environment the robot runs the whole mission in 
 
 Records are saved to `recordings/` and can be played back without Webots using `warebot.recording.load`. Every record frame has the sensor data and the true pose.
 
+## Trials
+
+Command `uv run python experiments/run_trials.py --seeds 0 1 2` runs the mission with each seed in minimized Webots. For each seed, the mission saves `run.csv`, `events.csv`, and `webots.log` in `results/trials/<strategy>-<seed>/`, and collected runs are stored in `results/trials.csv`. `uv run python experiments/plot_trials.py` creates `results/trials.png`. Use the flag `--webots` to specify the location of Webots if it is not in the default location.
+
+| Column | |
+| --- | --- |
+| `strategy`, `seed` | The goal selection method and seed of that particular run. |
+| `state` | The final state of the mission. `done` means all the boxes have been delivered. `failed` means the run ended without a result. |
+| `cargo` | The total number of boxes in the world. |
+| `found` | The number of boxes the camera has seen or picked up. |
+| `delivered` | The number of boxes that have been delivered. |
+| `time_s` | Simulated time in seconds that the mission has run. |
+| `distance_m` | Distance in meters the robot has driven. |
+| `collisions_static` | Number of collisions with obstacles or other fixed objects. |
+| `collisions_moving` | Number of collisions with the moving obstacle. |
+| `position_rmse_m` | RMS position error of the robot, in meters, with respect to the true position of the robot. Zero position error means the robot is using the true position. |
+
 ## Detection calibration
 
 Open `worlds/calibration.wbt` in Webots. The simulation moves the box to all of the distances and bearings and runs the detector on each. It saves each trial to `results/detection.csv`. Distances and bearings are relative to the robot.
