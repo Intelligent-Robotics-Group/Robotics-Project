@@ -31,17 +31,20 @@ Records are saved to `recordings/` and can be played back without Webots using `
 
 ## Detection calibration
 
-Open `worlds/calibration.wbt` in Webots. The simulation moves the box to all of the distances and bearings and runs the detector on each. It saves each trial to `results/detection.csv`. Distances and bearings are relative to the robot.
+Open `worlds/calibration.wbt` in Webots. The simulation moves the box to all of the distances and bearings and runs the detector on each, for every box colour and with a screen hiding part of the box. It saves each trial to `results/detection.csv`. Distances and bearings are relative to the robot.
 
 | Column | |
 | --- | --- |
+| `color` | colour of the box |
+| `visible_fraction` | share of the box's width the screen leaves visible |
 | `nominal_distance_m`, `nominal_bearing_rad` | grid point |
 | `trial` | trial number at that grid point |
 | `box_distance_m`, `box_bearing_rad`, `box_yaw_rad` | where the box really was |
 | `detected` | 1 if the box was detected, 0 if not |
 | `detected_distance_m`, `detected_bearing_rad` | detector output, empty if not detected |
+| `other_detections` | detections in the same frame that are not the box |
 
-Run `uv run python experiments/plot_detection.py` to create an image of the detection results and save to `results/detection.png`.
+Run `uv run python experiments/plot_detection.py` to create images of the detection results and save to `results/detection.png` and `results/occlusion.png`.
 
 ## Notes
 
