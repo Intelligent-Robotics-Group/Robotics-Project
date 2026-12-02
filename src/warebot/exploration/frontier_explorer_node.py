@@ -1,11 +1,3 @@
-#!/usr/bin/env python3
-"""Nearest-frontier exploration node for ROS 2 + Nav2.
-
-Subscribes to nav_msgs/OccupancyGrid, finds connected frontier regions,
-and sends one goal at a time to Nav2's NavigateToPose action. After a
-successful goal, it searches again. A CSV file records each decision.
-"""
-
 import csv
 import math
 import os
@@ -102,7 +94,6 @@ class FrontierExplorer(Node):
 
     def map_callback(self, msg):
         self.latest_map = msg
-        # A new map may reveal additional frontiers after a goal was reached.
         if self.exploration_complete:
             self.exploration_complete = False
 
@@ -142,8 +133,7 @@ class FrontierExplorer(Node):
             if x < 0 or y < 0 or x >= width or y >= height:
                 return 100
             return data[y * width + x]
-
-        # A frontier cell is known-free and has at least one unknown neighbour.
+            
         frontier = set()
         neighbours = [(-1, -1), (0, -1), (1, -1),
                       (-1, 0),           (1, 0),
@@ -154,7 +144,6 @@ class FrontierExplorer(Node):
                     if any(value(x + dx, y + dy) == -1 for dx, dy in neighbours):
                         frontier.add((x, y))
 
-        # Group adjacent frontier cells into regions (8-connectivity).
         clusters = []
         while frontier:
             seed = frontier.pop()
@@ -182,7 +171,6 @@ class FrontierExplorer(Node):
         rx, ry = robot_xy
         candidates = []
         for cluster in self.find_frontier_clusters(grid):
-            # Select the actual frontier cell nearest the cluster centroid.
             mean_x = sum(c[0] for c in cluster) / len(cluster)
             mean_y = sum(c[1] for c in cluster) / len(cluster)
             cell = min(cluster, key=lambda c: (c[0] - mean_x) ** 2 + (c[1] - mean_y) ** 2)
@@ -252,7 +240,6 @@ class FrontierExplorer(Node):
         send_future.add_done_callback(self.goal_response_callback)
 
     def feedback_callback(self, feedback_msg):
-        # Feedback is intentionally lightweight; Nav2 handles path execution.
         pass
 
     def goal_response_callback(self, future):
