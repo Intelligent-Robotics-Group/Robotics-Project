@@ -29,7 +29,8 @@ class Scene:
         self._start = self._world_pose()
         self._dropoff = robot.getFromDef("DROPOFF").getPosition()
         self._bay = robot.getFromDef("DELIVERY_BAY").getPosition()
-        self._waiting = _nodes(robot, "CARGO")
+        self._cargo = _nodes(robot, "CARGO")
+        self._waiting = list(self._cargo)
         self._carried: Node | None = None
         self._rest_height = 0.0
         self._delivered = 0
@@ -42,6 +43,14 @@ class Scene:
     @property
     def carrying(self) -> bool:
         return self._carried is not None
+
+    @property
+    def cargo(self) -> int:
+        return len(self._cargo)
+
+    @property
+    def carried(self) -> int | None:
+        return None if self._carried is None else self._cargo.index(self._carried)
 
     @property
     def delivered(self) -> int:
@@ -57,16 +66,15 @@ class Scene:
 
     def robot_pose(self) -> Pose2D:
         x, y, theta = self._world_pose()
-        start_x, start_y, start_theta = self._start
-        dx = x - start_x
-        dy = y - start_y
-        cos = math.cos(start_theta)
-        sin = math.sin(start_theta)
-        return Pose2D(
-            cos * dx + sin * dy,
-            cos * dy - sin * dx,
-            wrap_angle(theta - start_theta),
-        )
+        position = self._local(x, y)
+        return Pose2D(position.x, position.y, wrap_angle(theta - self._start[2]))
+
+    def waiting_cargo(self) -> dict[int, Point]:
+        return {
+            index: self._local(*node.getPosition()[:2])
+            for index, node in enumerate(self._cargo)
+            if node in self._waiting
+        }
 
     def pick_up(self) -> bool:
         if self.carrying or not self._waiting:
@@ -128,6 +136,14 @@ class Scene:
         if mover is not None:
             cargo = (Rect.centered(spot.x, spot.y, CARGO_SIDE, CARGO_SIDE) for spot in spots)
             self._mover = Mover(mover, layout.plus(pad.grown(PAD_MARGIN), *cargo), rng)
+
+    def _local(self, x: float, y: float) -> Point:
+        start_x, start_y, start_theta = self._start
+        dx = x - start_x
+        dy = y - start_y
+        cos = math.cos(start_theta)
+        sin = math.sin(start_theta)
+        return Point(cos * dx + sin * dy, cos * dy - sin * dx)
 
     def _world_pose(self) -> tuple[float, float, float]:
         x, y, _ = self._robot.getPosition()

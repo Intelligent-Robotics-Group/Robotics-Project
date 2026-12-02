@@ -1,20 +1,24 @@
 import os
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 from controller import Supervisor
 
 from devices import Devices
 from scene import Scene
-from warebot.config import Config, load_config
+from warebot.config import Config, ExplorationStrategy, load_config
 from warebot.exploration.lidar_frontier import LidarFrontierSelector
 from warebot.grid import CoverageGrid, GridSpec, OccupancyGrid
+from warebot.interfaces import GoalSelector
 from warebot.mapping.lidar_mapper import LidarMapper
 from warebot.mission.task_planner import TaskPlanner, TaskPlannerConfig
 from warebot.perception.detection import ColorCargoDetector
 from warebot.pipeline import STOP, Pipeline
 from warebot.planning.navigation import AStarPathPlanner, PurePursuitFollower
-from warebot.types import MissionState, Observation, Pose2D
+from warebot.simulation.runlog import RunLog
+from warebot.simulation.sighting import seen
+from warebot.types import Detection, MissionState, Observation, Pose2D
 
 FINISHED = (MissionState.DONE, MissionState.EXPLORE_EXHAUSTED)
 TIME_LIMIT = 1200.0
@@ -39,17 +43,30 @@ class NoCoverage:
 
 def run() -> None:
     robot = Supervisor()
+    output = os.environ.get("WAREBOT_OUTPUT")
+    try:
+        ended = _mission(robot, None if output is None else Path(output))
+    except Exception:
+        if output is not None:
+            robot.simulationQuit(1)
+        raise
+    if ended and output is not None:
+        robot.simulationQuit(0)
+
+
+def _mission(robot: Supervisor, output: Path | None) -> bool:
     config = _config()
+    strategy = config.exploration.strategy
     timestep = int(robot.getBasicTimeStep())
     devices = Devices(robot, config)
     scene = Scene(robot, config, randomize="random" in sys.argv[1:])
     mission = TaskPlanner(
-        LidarFrontierSelector(config.exploration),
+        _selector(config),
         scene,
         config=TaskPlannerConfig(
             pickup_distance=config.mission.pickup_distance - PICKUP_MARGIN,
             dropoff_radius=config.mission.dropoff_radius,
-            max_deliveries=scene.waiting,
+            max_deliveries=scene.cargo,
         ),
     )
     mapper = LidarMapper(config.map)
@@ -63,31 +80,65 @@ def run() -> None:
         AStarPathPlanner(config.planning),
         PurePursuitFollower(config.planning),
     )
-    print(f"autonomous run, seed {config.seed}")
-    state = None
+    log = RunLog()
+    print(f"autonomous run, {strategy}, seed {config.seed}")
+    state = MissionState.EXPLORE
     delivered = 0
-    while robot.step(timestep) != -1:
+    ended = False
+    while not ended and robot.step(timestep) != -1:
         observation = devices.observe()
         scene.update()
         snapshot = pipeline.step(observation)
         devices.drive(snapshot.command)
+        pose = scene.robot_pose()
+        log.update(
+            observation.time,
+            pose.position,
+            snapshot.pose.position,
+            _seen(scene, pose, snapshot.detections),
+            scene.carrying,
+            scene.delivered,
+            scene.collisions,
+        )
         if snapshot.state is not state or scene.delivered != delivered:
             state = snapshot.state
             delivered = scene.delivered
             print(f"{observation.time:7.1f} s  {state.value}, delivered {delivered}")
-        if state in FINISHED or observation.time >= TIME_LIMIT:
-            break
+        ended = state in FINISHED or observation.time >= TIME_LIMIT
+    if not ended:
+        return False
     devices.drive(STOP)
+    if output is not None:
+        log.save(output, strategy, config.seed, state.value, scene.cargo)
     collisions = scene.collisions
     print(
         f"finished: {state.value}, delivered {scene.delivered}, "
         f"collisions {collisions.static} static and {collisions.moving} moving"
     )
     robot.step(timestep)
-    robot.simulationQuit(0)
+    return True
 
 
 def _config() -> Config:
     config = load_config()
     seed = os.environ.get("WAREBOT_SEED")
-    return config if seed is None else replace(config, seed=int(seed))
+    if seed is not None:
+        config = replace(config, seed=int(seed))
+    strategy = os.environ.get("WAREBOT_STRATEGY")
+    if strategy is not None:
+        exploration = replace(config.exploration, strategy=ExplorationStrategy(strategy))
+        config = replace(config, exploration=exploration)
+    return config
+
+
+def _selector(config: Config) -> GoalSelector:
+    if config.exploration.strategy is ExplorationStrategy.LIDAR_FRONTIER:
+        return LidarFrontierSelector(config.exploration)
+    raise ValueError(f"no goal selector for {config.exploration.strategy} yet")
+
+
+def _seen(scene: Scene, pose: Pose2D, detections: list[Detection]) -> set[int]:
+    cargo = seen(pose, detections, scene.waiting_cargo()) if detections else set()
+    if scene.carried is not None:
+        cargo.add(scene.carried)
+    return cargo
