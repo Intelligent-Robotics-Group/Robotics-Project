@@ -290,18 +290,3 @@ class FrontierExplorer(Node):
         self.goal_handle = None
         self.next_attempt_time = self.get_clock().now().nanoseconds / 1e9 + self.result_pause
 
-
-def main(args=None):
-    rclpy.init(args=args)
-    node = FrontierExplorer()
-    try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        node.get_logger().info("Frontier explorer stopped by user.")
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
-
-
-if __name__ == "__main__":
-    main()
