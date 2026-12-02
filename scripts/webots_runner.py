@@ -65,7 +65,7 @@ def run_webots(
         f"--port={port}",
         "--mode=realtime" if realtime else "--mode=fast",
     ]
-    if not show:
+    if not show and sys.platform == "win32":
         command.append("--minimize")
     command.append(str(world))
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -98,5 +98,17 @@ def run_webots(
 
 
 def default_home():
-    home = Path(os.environ.get("WEBOTS_HOME", "C:/Program Files/Webots"))
-    return home if (home / "lib/controller").is_dir() else Path("C:/Program Files/Webots")
+    """Return the Webots installation for this platform, honouring WEBOTS_HOME."""
+    override = os.environ.get("WEBOTS_HOME")
+    if override:
+        home = Path(override)
+        if home.suffix == ".app":
+            return home
+        if home.name == "Contents" and home.parent.suffix == ".app":
+            return home.parent
+        return home
+    if sys.platform == "darwin":
+        return Path("/Applications/Webots.app")
+    if sys.platform == "win32":
+        return Path("C:/Program Files/Webots")
+    return Path("/usr/local/webots")
