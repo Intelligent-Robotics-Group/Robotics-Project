@@ -14,3 +14,12 @@ dist/
 worlds/.*.wbproj
 worlds/.*.jpg
 recordings/
+
+/artifacts/
+# local pytest temp directories
+pytest-of-*/
+# transplant scratch, removed before commit
+_transplant_backup/
+# cross-platform scratch
+.diag_tmp*/
+.tmp_pytest/
