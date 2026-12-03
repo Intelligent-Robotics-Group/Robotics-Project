@@ -68,13 +68,17 @@ def run_webots(
         profile = output / "profile"
         (profile / "Temp").mkdir(parents=True, exist_ok=True)
         env["LOCALAPPDATA"] = str(profile)
+    controller_root = home
     if sys.platform == "darwin":
-        home = home / "Contents"
+        # The python controller appends "Contents/lib/..." to WEBOTS_HOME, so the
+        # bundle root is the value it expects. The executables live one level down.
+        controller_root = home / "Contents"
     if not simulator.is_file() or not launcher.is_file():
         raise FileNotFoundError("Webots executable not found; specify --webots-home")
+    controller_python = controller_root / "lib/controller/python"
     env["WEBOTS_HOME"] = str(home)
     env["PYTHONPATH"] = os.pathsep.join(
-        [str(ROOT / "src"), str(home / "lib/controller/python"), env.get("PYTHONPATH", "")]
+        [str(ROOT / "src"), str(controller_python), env.get("PYTHONPATH", "")]
     )
     env["PYTHONIOENCODING"] = "utf-8"
     # Controllers use this explicit interpreter instead of a machine-specific runtime.ini.
