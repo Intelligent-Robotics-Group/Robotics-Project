@@ -10,8 +10,8 @@ source fingerprints. The code before these repairs is preserved in
 ## Detection experiment
 
 ```powershell
-& '.\.venv\Scripts\python.exe' scripts/run_detection_stress.py --output artifacts/my_stress
-& '.\.venv\Scripts\python.exe' scripts/replay_detection_stress.py --input artifacts/my_stress --output artifacts/my_stress_replay
+uv run python scripts/run_detection_stress.py --output artifacts/my_stress
+uv run python scripts/replay_detection_stress.py --input artifacts/my_stress --output artifacts/my_stress_replay
 ```
 
 Twelve fixture conditions cover normal/dim/bright illumination, sensor noise,
@@ -69,8 +69,8 @@ testing pickup/drop-off acknowledgement branches.
 ## Paired mission experiment
 
 ```powershell
-& '.\.venv\Scripts\python.exe' scripts/run_paired_experiments.py --scenario multi_dynamic --seeds 0 1 2 --max-time 600 --output artifacts/my_paired
-& '.\.venv\Scripts\python.exe' scripts/plot_comparison.py artifacts/my_paired/comparison.json
+uv run python scripts/run_paired_experiments.py --scenario multi_dynamic --seeds 0 1 2 --max-time 600 --output artifacts/my_paired
+uv run python scripts/plot_comparison.py artifacts/my_paired/comparison.json
 ```
 
 Each seed samples five cargo positions across the 6 x 4 m arena using rejection

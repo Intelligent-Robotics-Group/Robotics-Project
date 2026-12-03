@@ -38,8 +38,8 @@ Use Python 3.12 and Webots R2025a. Run from the repository root:
 ```powershell
 uv sync --frozen
 New-Item -ItemType Directory -Force artifacts | Out-Null
-& '.\.venv\Scripts\python.exe' -m pytest -q --basetemp artifacts/pytest_manual
-& '.\.venv\Scripts\python.exe' -m ruff check src tests controllers/autonomous controllers/detection_demo scripts
+uv run python -m pytest -q --basetemp artifacts/pytest_manual
+uv run python -m ruff check src tests controllers/autonomous controllers/detection_demo scripts
 ```
 
 An offline installation from the local cache was also verified with `uv sync --frozen --offline`.
@@ -49,8 +49,8 @@ versions and SHA-256 hashes of Python/configuration sources for each experiment.
 ## Detection
 
 ```powershell
-& '.\.venv\Scripts\python.exe' scripts/run_detection_demo.py
-& '.\.venv\Scripts\python.exe' scripts/run_detection_demo.py --interactive --show
+uv run python scripts/run_detection_demo.py
+uv run python scripts/run_detection_demo.py --interactive --show
 ```
 
 The automated detector fixture checks four colours, near/far observations,
@@ -64,12 +64,12 @@ simulator ground truth or the fixture's expected colours.
 ## Sensor-driven missions
 
 ```powershell
-& '.\.venv\Scripts\python.exe' scripts/run_experiment.py --scenario single --seed 0 --show --realtime
-& '.\.venv\Scripts\python.exe' scripts/run_experiment.py --scenario warehouse --seed 0 --max-time 500
-& '.\.venv\Scripts\python.exe' scripts/run_experiment.py --scenario multi --seed 0 --max-time 500
-& '.\.venv\Scripts\python.exe' scripts/run_experiment.py --scenario empty --seed 0
-& '.\.venv\Scripts\python.exe' scripts/run_experiment.py --scenario pickup-failure --seed 0
-& '.\.venv\Scripts\python.exe' scripts/run_experiment.py --scenario dropoff-failure --seed 0
+uv run python scripts/run_experiment.py --scenario single --seed 0 --show --realtime
+uv run python scripts/run_experiment.py --scenario warehouse --seed 0 --max-time 500
+uv run python scripts/run_experiment.py --scenario multi --seed 0 --max-time 500
+uv run python scripts/run_experiment.py --scenario empty --seed 0
+uv run python scripts/run_experiment.py --scenario pickup-failure --seed 0
+uv run python scripts/run_experiment.py --scenario dropoff-failure --seed 0
 ```
 
 Each run has a unique output folder unless `--output` names a new empty one.
@@ -117,9 +117,9 @@ counting every contact frame as a separate collision. Position RMSE is computed
 against simulator truth, which never feeds back into the estimator.
 
 ```powershell
-& '.\.venv\Scripts\python.exe' scripts/plot_run.py artifacts/YOUR_RUN
-& '.\.venv\Scripts\python.exe' -m warebot.metrics artifacts/RUN_A/summary.json artifacts/RUN_B/summary.json --output artifacts/aggregate.json
-& '.\.venv\Scripts\python.exe' scripts/run_acceptance.py --full
+uv run python scripts/plot_run.py artifacts/YOUR_RUN
+uv run python -m warebot.metrics artifacts/RUN_A/summary.json artifacts/RUN_B/summary.json --output artifacts/aggregate.json
+uv run python scripts/run_acceptance.py --full
 ```
 
 Aggregate only the same scenario, strategy and delivery target. Keep failed
