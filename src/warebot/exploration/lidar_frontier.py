@@ -25,7 +25,9 @@ class LidarFrontierSelector:
         return self._empty >= self._config.idle_steps
 
     def select(self, pose: Pose2D, grid: OccupancyGrid, coverage: CoverageGrid) -> Waypoint | None:
-        frontiers = detect_frontiers(grid, self._config.min_frontier_length)
+        frontiers = detect_frontiers(
+            grid, self._config.min_frontier_length, self._config.frontier_wall_clearance
+        )
         targets = [frontier.target for frontier in frontiers]
 
         if self._goal is not None:

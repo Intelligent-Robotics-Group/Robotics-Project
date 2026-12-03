@@ -132,3 +132,43 @@ def test_detection_runs_on_a_grid_built_from_the_config():
     frontiers = detect_frontiers(grid, config.exploration.min_frontier_length)
 
     assert len(frontiers) == 1
+
+
+UNSURE = 0.3
+CLEARANCE = 0.1
+
+
+def test_unsure_cells_beside_a_wall_are_not_a_frontier(grid):
+    grid.log_odds[:] = FREE
+    grid.log_odds[40, :] = OCCUPIED
+    grid.log_odds[39, 20:40] = UNSURE
+
+    assert len(detect_frontiers(grid, MIN_LENGTH)) == 1
+    assert detect_frontiers(grid, MIN_LENGTH, CLEARANCE) == []
+
+
+def test_unsure_cells_two_cells_from_a_wall_are_not_a_frontier(grid):
+    grid.log_odds[:] = FREE
+    grid.log_odds[40, :] = OCCUPIED
+    grid.log_odds[38, 20:40] = UNSURE
+
+    assert detect_frontiers(grid, MIN_LENGTH, CLEARANCE) == []
+
+
+def test_unsure_cells_away_from_walls_are_still_a_frontier(grid):
+    grid.log_odds[:] = FREE
+    grid.log_odds[40, :] = OCCUPIED
+    grid.log_odds[30:33, 20:30] = UNSURE
+
+    assert len(detect_frontiers(grid, MIN_LENGTH, CLEARANCE)) == 1
+
+
+def test_unscanned_gap_in_a_wall_is_still_a_frontier(grid):
+    grid.log_odds[29:51, 29:51] = OCCUPIED
+    grid.log_odds[30:50, 30:50] = FREE
+    grid.log_odds[50, 37:43] = 0.0
+
+    frontiers = detect_frontiers(grid, MIN_LENGTH, CLEARANCE)
+
+    assert len(frontiers) == 1
+    assert sorted(map(tuple, frontiers[0].cells)) == [(49, col) for col in range(37, 43)]

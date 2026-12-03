@@ -19,16 +19,22 @@ class Frontier:
         return len(self.cells)
 
 
-def frontier_mask(grid: OccupancyGrid) -> NDArray[np.bool_]:
-    unknown = np.pad(grid.unknown, 1, constant_values=False)
+def frontier_mask(grid: OccupancyGrid, wall_clearance: float = 0.0) -> NDArray[np.bool_]:
+    reach = round(wall_clearance / grid.spec.resolution)
+    kernel = np.ones((2 * reach + 1, 2 * reach + 1), np.uint8)
+    by_walls = cv2.dilate(grid.occupied.astype(np.uint8), kernel).astype(bool)
+    unsure = by_walls & (grid.log_odds != 0)
+    unknown = np.pad(grid.unknown & ~unsure, 1, constant_values=False)
     touches_unknown = (
         unknown[:-2, 1:-1] | unknown[2:, 1:-1] | unknown[1:-1, :-2] | unknown[1:-1, 2:]
     )
     return grid.free & touches_unknown
 
 
-def detect_frontiers(grid: OccupancyGrid, min_length: float) -> list[Frontier]:
-    mask = frontier_mask(grid)
+def detect_frontiers(
+    grid: OccupancyGrid, min_length: float, wall_clearance: float = 0.0
+) -> list[Frontier]:
+    mask = frontier_mask(grid, wall_clearance)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(
         mask.astype(np.uint8), connectivity=8
     )
