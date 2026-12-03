@@ -59,9 +59,9 @@ def scenario_world(output, scenario, seed):
             "motion": "seeded one-dimensional waypoint loop",
         }
     header = f"""#VRML_SIM R2025a utf8
-EXTERNPROTO "webots://projects/objects/floors/protos/RectangleArena.proto"
-EXTERNPROTO "webots://projects/robots/robotis/turtlebot/protos/TurtleBot3Burger.proto"
-EXTERNPROTO "webots://projects/devices/robotis/protos/RobotisLds01.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/RectangleArena.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/robotis/turtlebot/protos/TurtleBot3Burger.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/devices/robotis/protos/RobotisLds01.proto"
 WorldInfo {{ basicTimeStep 32 randomSeed {seed} }}
 Viewpoint {{ orientation -0.577350269 0.577350269 0.577350269 2.094395102 position 0 0 9.5 }}
 Background {{ skyColor [ 0.75 0.78 0.82 ] }}
