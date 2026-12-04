@@ -1,153 +1,111 @@
 import math
+
 import cv2
 import numpy as np
+from numpy.typing import NDArray
 
 from warebot.config import ExplorationConfig
-from warebot.grid import CoverageGrid, OccupancyGrid
+from warebot.exploration.lidar_frontier import (
+    STILL_ANGLE,
+    STILL_DISTANCE,
+    LidarFrontierSelector,
+)
+from warebot.geometry import wrap_angle
+from warebot.grid import CoverageGrid, GridSpec, OccupancyGrid
 from warebot.types import Point, Pose2D, Waypoint
 
-class CameraAwareGoalSelector:
-    def __init__(
-        self,
-        config: ExplorationConfig,
-        inspected_threshold: float = 0.9,
-    ) -> None:
-        self._config = config
-        self._inspected_threshold = inspected_threshold
 
+class CameraAwareGoalSelector:
+    def __init__(self, config: ExplorationConfig) -> None:
+        self._config = config
+        self._frontiers = LidarFrontierSelector(config)
         self._goal: Waypoint | None = None
         self._visited: list[Point] = []
-        self._failed: list[Point] = []
+        self._anchor: Pose2D | None = None
+        self._still = 0
         self._empty = 0
 
     @property
     def exhausted(self) -> bool:
         return self._empty >= self._config.idle_steps
 
-    def select(
-        self,
-        pose: Pose2D,
-        grid: OccupancyGrid,
-        coverage: CoverageGrid,
-    ) -> Waypoint | None:
-        unseen = grid.free & ~coverage.inspected(self._inspected_threshold)
-      
-        count, labels, stats, centroids = cv2.connectedComponentsWithStats(
-            unseen.astype(np.uint8),
-            connectivity=8,
-        )
+    def select(self, pose: Pose2D, grid: OccupancyGrid, coverage: CoverageGrid) -> Waypoint | None:
+        unseen = grid.free & ~coverage.inspected(self._config.inspected_threshold)
 
         if self._goal is not None:
             if self._arrived(pose):
                 self._visited.append(Point(self._goal.x, self._goal.y))
                 self._goal = None
-            elif self._goal_still_valid(grid, coverage):
+            elif unseen[grid.spec.world_to_cell(self._goal.x, self._goal.y)]:
                 return self._goal
             else:
                 self._goal = None
 
-        candidates: list[tuple[float, Waypoint]] = []
+        target = self._choose(pose, unseen, grid.spec)
+        if target is None:
+            return self._frontier(pose, grid, coverage)
+        self._goal = Waypoint(target.x, target.y)
+        self._anchor = pose
+        self._still = 0
+        self._empty = 0
+        return self._goal
 
-        for label in range(1, count):
-            size = int(stats[label, cv2.CC_STAT_AREA])
-
-            if size == 0:
-                continue
-
-            rows, cols = np.where(labels == label)
-            cells = np.column_stack((rows, cols))
-            positions = grid.spec.cells_to_world(cells)
-
-            centre = centroids[label]
-            distances_to_centre = np.sum(
-                (positions - centre) ** 2,
-                axis=1,
-            )
-            index = int(np.argmin(distances_to_centre))
-            target = positions[index]
-
-            point = Point(float(target[0]), float(target[1]))
-            distance = math.hypot(point.x - pose.x, point.y - pose.y)
-
-            if distance < self._config.min_goal_distance:
-                continue
-
-            if self._near(point, self._visited):
-                continue
-
-            if self._attempts(point) >= self._config.goal_attempts:
-                continue
-              
-            score = size / (distance + 1e-6)
-
-            heading = math.atan2(
-                point.y - pose.y,
-                point.x - pose.x,
-            )
-
-            goal = Waypoint(point.x, point.y, heading)
-            candidates.append((score, goal))
-
-        if candidates:
-            _, self._goal = max(candidates, key=lambda item: item[0])
+    def _frontier(
+        self, pose: Pose2D, grid: OccupancyGrid, coverage: CoverageGrid
+    ) -> Waypoint | None:
+        goal = self._frontiers.select(pose, grid, coverage)
+        if goal is not None:
             self._empty = 0
-            return self._goal
-
-        self._goal = None
-
-        if grid.free.any():
+        elif grid.free.any():
             self._empty += 1
-
-        return None
-
-    def unreachable(self, goal: Waypoint) -> None:
-        self._failed.append(Point(goal.x, goal.y))
-
-        if self._goal == goal:
-            self._goal = None
+        return goal
 
     def _arrived(self, pose: Pose2D) -> bool:
-        if self._goal is None:
+        if _distance(pose, self._goal) < self._config.min_goal_distance:
+            return True
+        moved = _distance(pose, self._anchor) > STILL_DISTANCE
+        turned = abs(wrap_angle(pose.theta - self._anchor.theta)) > STILL_ANGLE
+        if moved or turned:
+            self._anchor = pose
+            self._still = 0
             return False
+        self._still += 1
+        return self._still >= self._config.idle_steps
 
-        return math.hypot(
-            self._goal.x - pose.x,
-            self._goal.y - pose.y,
-        ) < self._config.min_goal_distance
+    def _choose(self, pose: Pose2D, unseen: NDArray[np.bool_], spec: GridSpec) -> Point | None:
+        cells = np.argwhere(unseen)
+        centres = spec.cells_to_world(cells)
+        clear = _away(centres, pose, self._config.min_goal_distance)
+        for point in self._visited:
+            clear &= _away(centres, point, self._config.goal_separation)
+        cells = cells[clear]
+        centres = centres[clear]
 
-    def _goal_still_valid(
-        self,
-        grid: OccupancyGrid,
-        coverage: CoverageGrid,
-    ) -> bool:
-        if self._goal is None:
-            return False
+        mask = np.zeros(spec.shape, dtype=np.uint8)
+        mask[cells[:, 0], cells[:, 1]] = 1
+        count, labels, _, middles = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        region = labels[cells[:, 0], cells[:, 1]]
+        middle = middles[region]
+        offset = np.hypot(cells[:, 1] - middle[:, 0], cells[:, 0] - middle[:, 1])
 
-        row, col = grid.spec.world_to_cell(
-            self._goal.x,
-            self._goal.y,
-        )
+        best: Point | None = None
+        best_score = 0.0
+        for label in range(1, count):
+            members = np.flatnonzero(region == label)
+            x, y = centres[members[np.argmin(offset[members])]]
+            target = Point(float(x), float(y))
+            score = len(members) / _distance(pose, target)
+            if score > best_score:
+                best = target
+                best_score = score
+        return best
 
-        if not grid.spec.contains(row, col):
-            return False
 
-        return bool(
-            grid.free[row, col]
-            and not coverage.inspected(self._inspected_threshold)[row, col]
-        )
+def _away(
+    centres: NDArray[np.float64], point: Pose2D | Point, distance: float
+) -> NDArray[np.bool_]:
+    return np.hypot(centres[:, 0] - point.x, centres[:, 1] - point.y) >= distance
 
-    def _near(self, point: Point, others: list[Point]) -> bool:
-        return any(
-            self._distance(point, other) < self._config.goal_separation
-            for other in others
-        )
 
-    def _attempts(self, point: Point) -> int:
-        return sum(
-            self._distance(point, failed) < self._config.goal_separation
-            for failed in self._failed
-        )
-
-    @staticmethod
-    def _distance(a: Point, b: Point) -> float:
-        return math.hypot(a.x - b.x, a.y - b.y)
+def _distance(a: Pose2D | Point | Waypoint, b: Pose2D | Point | Waypoint) -> float:
+    return math.hypot(a.x - b.x, a.y - b.y)

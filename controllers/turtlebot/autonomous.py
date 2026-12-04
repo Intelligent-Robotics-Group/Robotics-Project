@@ -9,6 +9,7 @@ from devices import Devices
 from scene import Scene
 from warebot.config import Config, ExplorationStrategy, load_config
 from warebot.exploration.camera_coverage import CameraCoverageTracker
+from warebot.exploration.camera_goal_selector import CameraAwareGoalSelector
 from warebot.exploration.lidar_frontier import LidarFrontierSelector
 from warebot.grid import OccupancyGrid
 from warebot.interfaces import GoalSelector
@@ -127,7 +128,9 @@ def _config() -> Config:
 def _selector(config: Config) -> GoalSelector:
     if config.exploration.strategy is ExplorationStrategy.LIDAR_FRONTIER:
         return LidarFrontierSelector(config.exploration)
-    raise ValueError(f"no goal selector for {config.exploration.strategy} yet")
+    if config.exploration.strategy is ExplorationStrategy.CAMERA_AWARE:
+        return CameraAwareGoalSelector(config.exploration)
+    raise ValueError(f"no goal selector for {config.exploration.strategy}")
 
 
 def _seen(scene: Scene, pose: Pose2D, detections: list[Detection]) -> set[int]:
