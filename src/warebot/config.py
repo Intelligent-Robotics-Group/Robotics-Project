@@ -65,6 +65,7 @@ class ExplorationConfig:
     strategy: ExplorationStrategy
     inspected_threshold: float
     min_frontier_length: float
+    frontier_wall_clearance: float
     min_goal_distance: float
     goal_separation: float
     goal_attempts: int
