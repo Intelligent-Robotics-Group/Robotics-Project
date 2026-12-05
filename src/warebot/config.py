@@ -10,6 +10,7 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "default.
 class LocalizationBackend(StrEnum):
     GROUND_TRUTH = "ground_truth"
     ODOMETRY = "odometry"
+    SLAM = "slam"
     EKF = "ekf"
 
 
@@ -50,6 +51,8 @@ class MapConfig:
 @dataclass(frozen=True, slots=True)
 class LocalizationConfig:
     backend: LocalizationBackend
+    wheel_radius: float
+    axle_length: float
 
 
 @dataclass(frozen=True, slots=True)

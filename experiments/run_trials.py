@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from warebot.config import ExplorationStrategy
+from warebot.config import ExplorationStrategy, LocalizationBackend, load_config
 from warebot.simulation.runlog import RUN_COLUMNS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +25,12 @@ def main() -> int:
         choices=[strategy.value for strategy in ExplorationStrategy],
         default=["lidar_frontier"],
     )
+    parser.add_argument(
+        "--localization",
+        nargs="+",
+        choices=[backend.value for backend in LocalizationBackend],
+        default=[load_config().localization.backend.value],
+    )
     parser.add_argument("--webots", default=MAC_WEBOTS if sys.platform == "darwin" else "webots")
     parser.add_argument("--port", type=int, default=1300)
     parser.add_argument("--timeout", type=float, default=3600.0)
@@ -35,18 +41,28 @@ def main() -> int:
     TABLE.unlink(missing_ok=True)
     rows = [RUN_COLUMNS]
     for strategy in args.strategies:
-        for seed in args.seeds:
-            output = TRIALS / f"{strategy}-{seed}"
-            run(args.webots, args.port, args.timeout, strategy, seed, output)
-            row = result(output, strategy, seed)
-            rows.append(row)
-            print(f"{strategy} seed {seed}: {describe(row)}")
+        for localization in args.localization:
+            for seed in args.seeds:
+                output = TRIALS / f"{strategy}-{localization}-{seed}"
+                run(args.webots, args.port, args.timeout, strategy, localization, seed, output)
+                row = result(output, strategy, localization, seed)
+                rows.append(row)
+                print(f"{strategy} {localization} seed {seed}: {describe(row)}")
     write(TABLE, rows)
     print(f"saved {len(rows) - 1} runs to {TABLE}")
-    return 1 if any(row[2] == "failed" for row in rows[1:]) else 0
+    state = RUN_COLUMNS.index("state")
+    return 1 if any(row[state] == "failed" for row in rows[1:]) else 0
 
 
-def run(webots: str, port: int, timeout: float, strategy: str, seed: int, output: Path) -> None:
+def run(
+    webots: str,
+    port: int,
+    timeout: float,
+    strategy: str,
+    localization: str,
+    seed: int,
+    output: Path,
+) -> None:
     output.mkdir(parents=True, exist_ok=True)
     for name in ("run.csv", "events.csv"):
         (output / name).unlink(missing_ok=True)
@@ -54,6 +70,7 @@ def run(webots: str, port: int, timeout: float, strategy: str, seed: int, output
         **os.environ,
         "WAREBOT_MODE": "auto",
         "WAREBOT_STRATEGY": strategy,
+        "WAREBOT_LOCALIZATION": localization,
         "WAREBOT_SEED": str(seed),
         "WAREBOT_OUTPUT": str(output),
     }
@@ -81,10 +98,10 @@ def run(webots: str, port: int, timeout: float, strategy: str, seed: int, output
             log.write(f"stopped after {timeout:g} s\n")
 
 
-def result(output: Path, strategy: str, seed: int) -> list[str]:
+def result(output: Path, strategy: str, localization: str, seed: int) -> list[str]:
     path = output / "run.csv"
     if not path.exists():
-        return [strategy, str(seed), "failed", *[""] * (len(RUN_COLUMNS) - 3)]
+        return [strategy, localization, str(seed), "failed", *[""] * (len(RUN_COLUMNS) - 4)]
     with path.open(newline="", encoding="utf-8") as file:
         header, row = csv.reader(file)
     if header != RUN_COLUMNS:

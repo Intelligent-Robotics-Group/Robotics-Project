@@ -92,8 +92,8 @@ def test_save(tmp_path):
     step(log, 4.0, Point(0.0, 0.0), delivered=1, collisions=Collisions(0, 1))
 
     folder = tmp_path / "trials" / "run"
-    log.save(folder, "lidar_frontier", 7, "done", 5)
-    log.save(folder, "lidar_frontier", 7, "done", 5)
+    log.save(folder, "lidar_frontier", "slam", 7, "done", 5)
+    log.save(folder, "lidar_frontier", "slam", 7, "done", 5)
 
     assert read(folder / "events.csv") == [
         EVENT_COLUMNS,
@@ -104,7 +104,7 @@ def test_save(tmp_path):
     ]
     assert read(folder / "run.csv") == [
         RUN_COLUMNS,
-        ["lidar_frontier", "7", "done", "5", "1", "1", "4.000", "4.000", "0", "1", "0.289"],
+        ["lidar_frontier", "slam", "7", "done", "5", "1", "1", "4.000", "4.000", "0", "1", "0.289"],
     ]
     assert sorted(path.name for path in folder.iterdir()) == ["events.csv", "run.csv"]
     assert (folder / "run.csv").read_bytes().count(b"\r\n") == 2

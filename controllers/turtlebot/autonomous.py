@@ -7,12 +7,14 @@ from controller import Supervisor
 
 from devices import Devices
 from scene import Scene
-from warebot.config import Config, ExplorationStrategy, load_config
+from warebot.config import Config, ExplorationStrategy, LocalizationBackend, load_config
 from warebot.exploration.camera_coverage import CameraCoverageTracker
 from warebot.exploration.camera_goal_selector import CameraAwareGoalSelector
 from warebot.exploration.lidar_frontier import LidarFrontierSelector
 from warebot.grid import OccupancyGrid
-from warebot.interfaces import GoalSelector
+from warebot.interfaces import GoalSelector, Localizer
+from warebot.localization.odometry import OdometryLocalizer
+from warebot.localization.slam import SlamLocalizer
 from warebot.mapping.lidar_mapper import LidarMapper
 from warebot.mission.task_planner import TaskPlanner, TaskPlannerConfig
 from warebot.perception.detection import ColorCargoDetector
@@ -66,7 +68,7 @@ def _mission(robot: Supervisor, output: Path | None) -> bool:
     mapper = LidarMapper(config.map)
     pipeline = Pipeline(
         config,
-        TruePose(scene),
+        _localizer(config, scene),
         mapper,
         CameraCoverageTracker(mapper.grid.spec, config.camera, timestep / 1000),
         ColorCargoDetector.from_camera(config.camera),
@@ -75,7 +77,7 @@ def _mission(robot: Supervisor, output: Path | None) -> bool:
         PurePursuitFollower(config.planning),
     )
     log = RunLog()
-    print(f"autonomous run, {strategy}, seed {config.seed}")
+    print(f"autonomous run, {strategy}, {config.localization.backend}, seed {config.seed}")
     state = MissionState.EXPLORE
     delivered = 0
     ended = False
@@ -103,7 +105,8 @@ def _mission(robot: Supervisor, output: Path | None) -> bool:
         return False
     devices.drive(STOP)
     if output is not None:
-        log.save(output, strategy, config.seed, state.value, scene.cargo)
+        backend = config.localization.backend
+        log.save(output, strategy, backend, config.seed, state.value, scene.cargo)
     collisions = scene.collisions
     print(
         f"finished: {state.value}, delivered {scene.delivered}, "
@@ -122,7 +125,22 @@ def _config() -> Config:
     if strategy is not None:
         exploration = replace(config.exploration, strategy=ExplorationStrategy(strategy))
         config = replace(config, exploration=exploration)
+    backend = os.environ.get("WAREBOT_LOCALIZATION")
+    if backend is not None:
+        localization = replace(config.localization, backend=LocalizationBackend(backend))
+        config = replace(config, localization=localization)
     return config
+
+
+def _localizer(config: Config, scene: Scene) -> Localizer:
+    backend = config.localization.backend
+    if backend is LocalizationBackend.SLAM:
+        return SlamLocalizer(config.localization, config.map)
+    if backend is LocalizationBackend.ODOMETRY:
+        return OdometryLocalizer(config.localization)
+    if backend is LocalizationBackend.GROUND_TRUTH:
+        return TruePose(scene)
+    raise ValueError(f"no localizer for {backend} yet")
 
 
 def _selector(config: Config) -> GoalSelector:

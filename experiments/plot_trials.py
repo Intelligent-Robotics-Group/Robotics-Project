@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-COLORS = {"lidar_frontier": "#2a78d6", "camera_aware": "#eb6834"}
+COLORS = ["#2a78d6", "#eb6834", "#2f9e66", "#8e5cd9", "#c2410c"]
 SURFACE = "#fcfcfb"
 TEXT = "#0b0b0b"
 MUTED = "#52514e"
@@ -27,22 +27,28 @@ def read(path: Path) -> Rows:
         return list(csv.DictReader(file))
 
 
+def setup(run: dict[str, str]) -> str:
+    return f"{run['strategy']}, {run['localization']}"
+
+
 def curve(run: dict[str, str], event: str, column: str) -> tuple[list[float], list[int]]:
-    events = read(RESULTS / "trials" / f"{run['strategy']}-{run['seed']}" / "events.csv")
+    folder = f"{run['strategy']}-{run['localization']}-{run['seed']}"
+    events = read(RESULTS / "trials" / folder / "events.csv")
     at = [float(row[column]) for row in events if row["event"] == event]
     return [0.0, *at, float(run[column])], [0, *range(1, len(at) + 1), len(at)]
 
 
 def plot(runs: Rows) -> Path:
     finished = [run for run in runs if run["state"] != "failed"]
-    strategies = list(dict.fromkeys(run["strategy"] for run in finished))
+    strategies = list(dict.fromkeys(setup(run) for run in finished))
+    colors = dict(zip(strategies, COLORS, strict=False))
     figure, axes = plt.subplots(1, 2, figsize=(10.4, 4.4), facecolor=SURFACE, sharey=True)
     for panel, (event, column, label, title) in zip(axes, PANELS, strict=True):
         for run in finished:
             panel.step(
                 *curve(run, event, column),
                 where="post",
-                color=COLORS[run["strategy"]],
+                color=colors[setup(run)],
                 linewidth=2,
                 alpha=0.7,
             )
@@ -55,7 +61,7 @@ def plot(runs: Rows) -> Path:
             spine.set_visible(False)
     axes[0].set_yticks(range(int(finished[0]["cargo"]) + 1))
     if len(strategies) > 1:
-        handles = [plt.Line2D([], [], color=COLORS[name], linewidth=2) for name in strategies]
+        handles = [plt.Line2D([], [], color=colors[name], linewidth=2) for name in strategies]
         figure.legend(handles, strategies, loc="lower center", ncol=2, frameon=False, fontsize=9)
     figure.suptitle(
         f"One line per run, {', '.join(strategies)}", color=TEXT, x=0.02, ha="left", fontsize=11
@@ -69,7 +75,7 @@ def plot(runs: Rows) -> Path:
 def summary(runs: Rows) -> list[str]:
     groups = defaultdict(list)
     for run in runs:
-        groups[run["strategy"]].append(run)
+        groups[setup(run)].append(run)
     done = {
         strategy: {run["seed"] for run in group if run["state"] == "done"}
         for strategy, group in groups.items()

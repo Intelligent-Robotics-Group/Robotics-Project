@@ -24,7 +24,11 @@ min_probability = 0.12
 max_probability = 0.97
 
 [localization]
-backend = "odometry"
+backend = "slam"
+# Odometry wheel radius and axle length, fitted to the simulator's true motion.
+# The wheels turn the robot as if the axle were 3 % longer than [robot] says.
+wheel_radius = 0.0332
+axle_length = 0.1654
 
 [planning]
 replan_interval = 1.0

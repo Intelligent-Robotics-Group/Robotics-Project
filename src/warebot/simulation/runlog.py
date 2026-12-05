@@ -10,6 +10,7 @@ from warebot.types import Point
 EVENT_COLUMNS = ["time_s", "distance_m", "event"]
 RUN_COLUMNS = [
     "strategy",
+    "localization",
     "seed",
     "state",
     "cargo",
@@ -64,7 +65,9 @@ class RunLog:
         self._delivered = delivered
         self._collisions = collisions
 
-    def save(self, directory: Path, strategy: str, seed: int, state: str, cargo: int) -> None:
+    def save(
+        self, directory: Path, strategy: str, localization: str, seed: int, state: str, cargo: int
+    ) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         events = [
             [f"{time:z.3f}", f"{travelled:z.3f}", name] for time, travelled, name in self.events
@@ -73,6 +76,7 @@ class RunLog:
         rmse = math.sqrt(self._squared_error / self._steps)
         run = [
             strategy,
+            localization,
             seed,
             state,
             cargo,
