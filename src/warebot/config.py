@@ -31,6 +31,8 @@ class RobotConfig:
 class CameraConfig:
     horizontal_fov: float
     frame_interval: float
+    detection_distances: list[float]
+    detection_rates: list[float]
 
 
 @dataclass(frozen=True, slots=True)

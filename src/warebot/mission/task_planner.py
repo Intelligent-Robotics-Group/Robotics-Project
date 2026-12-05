@@ -8,10 +8,10 @@ exhausted.
 The class implements :class:`warebot.interfaces.Mission`, so it can be dropped
 into :class:`warebot.pipeline.Pipeline` in place of the dispatcher.
 
-"Which cargo next" is decided by the closest detection, with a short blacklist:
-a box that cannot be reached or cannot be picked up after ``max_attempts``
-tries is skipped, which stops the robot from driving at the same corner
-forever.
+"Which cargo next" is decided by the closest box seen so far, with a short
+blacklist: a box that cannot be reached or cannot be picked up after
+``max_attempts`` tries is skipped, which stops the robot from driving at the
+same corner forever.
 """
 
 from __future__ import annotations
@@ -55,6 +55,7 @@ class TaskPlanner:
     _delivered: int = 0
     _attempts: dict[tuple[int, int], int] = field(default_factory=dict)
     _blacklist: list[tuple[float, float]] = field(default_factory=list)
+    _sighted: list[Waypoint] = field(default_factory=list)
 
     # ------------------------------------------------------------------ api --
     @property
@@ -75,6 +76,8 @@ class TaskPlanner:
         if self._state in (MissionState.DONE, MissionState.EXPLORE_EXHAUSTED):
             return None
 
+        self._remember(pose, detections)
+
         if self._state is MissionState.APPROACH:
             goal = self._cargo_goal
             if goal is not None and self._is_blacklisted(goal.x, goal.y):
@@ -87,14 +90,15 @@ class TaskPlanner:
         if self._state is MissionState.DELIVER:
             return self._deliver(pose)
 
-        return self._explore(pose, grid, coverage, detections)
+        return self._explore(pose, grid, coverage)
 
     def unreachable(self, goal: Waypoint) -> None:
         """Called by the pipeline when the planner cannot reach ``goal``."""
         if self._state is MissionState.APPROACH:
-            self._blacklist_goal(goal)
-            self._cargo_goal = None
-            self._state = MissionState.EXPLORE
+            self._count_attempt(goal)
+            if self._is_blacklisted(goal.x, goal.y):
+                self._cargo_goal = None
+                self._state = MissionState.EXPLORE
 
     # ------------------------------------------------------------- internals --
     def _explore(
@@ -102,9 +106,8 @@ class TaskPlanner:
         pose: Pose2D,
         grid: OccupancyGrid,
         coverage: CoverageGrid,
-        detections: list[Detection],
     ) -> Waypoint | None:
-        target = self._next_cargo(pose, detections)
+        target = self._next_cargo(pose)
         if target is not None:
             self._cargo_goal = target
             self._state = MissionState.APPROACH
@@ -115,18 +118,31 @@ class TaskPlanner:
             self._state = MissionState.EXPLORE_EXHAUSTED
         return goal
 
-    def _next_cargo(self, pose: Pose2D, detections: list[Detection]) -> Waypoint | None:
-        candidates: list[tuple[float, Waypoint]] = []
+    def _remember(self, pose: Pose2D, detections: list[Detection]) -> None:
         for detection in detections:
             point = pose.project(detection.bearing, detection.distance)
-            if self._is_blacklisted(point.x, point.y):
-                continue
-            heading = pose.theta + detection.bearing
-            candidates.append((detection.distance, Waypoint(point.x, point.y, heading)))
-        if not candidates:
-            return None
-        candidates.sort(key=lambda item: item[0])
-        return candidates[0][1]
+            sighting = Waypoint(point.x, point.y, pose.theta + detection.bearing)
+            self._forget(sighting, self.config.blacklist_radius)
+            self._sighted.append(sighting)
+
+    def _forget(self, goal: Waypoint, radius: float) -> None:
+        self._sighted = [
+            sighting
+            for sighting in self._sighted
+            if math.hypot(sighting.x - goal.x, sighting.y - goal.y) > radius
+        ]
+
+    def _next_cargo(self, pose: Pose2D) -> Waypoint | None:
+        candidates = [
+            sighting
+            for sighting in self._sighted
+            if not self._is_blacklisted(sighting.x, sighting.y)
+        ]
+        return min(
+            candidates,
+            key=lambda sighting: math.hypot(sighting.x - pose.x, sighting.y - pose.y),
+            default=None,
+        )
 
     def _approach(self, pose: Pose2D) -> Waypoint | None:
         goal = self._cargo_goal
@@ -139,6 +155,7 @@ class TaskPlanner:
             return goal
 
         if self.cargo_handler.pick_up():
+            self._forget(goal, self.config.pickup_distance)
             self._state = MissionState.DELIVER
             return self.dropoff_goal
 
