@@ -5,7 +5,7 @@ from pathlib import Path
 VENV = Path(__file__).resolve().parents[2] / ".venv"
 
 if Path(sys.prefix).resolve() != VENV.resolve():
-    python = VENV / "bin" / "python"
+    python = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not python.exists():
         sys.exit(f"{python} is missing, run `uv sync` in the repository root first")
     if os.environ.get("WAREBOT_VENV") == str(VENV):
